@@ -20,7 +20,7 @@ I build web products and automation for clients, then keep them running after la
 $ winayagatar --status
 > shipping since 2023
 > 4 live apps · 50+ automation bots delivered
-> bali → kuala lumpur, open to relocation
+> based in bali · gmt+8
 ```
 
 ## what i do
@@ -51,9 +51,9 @@ Client system for a photo/video studio: role access for admin, editor, and clien
 
 ### more work
 
-- **Kenshi Notes** — Obsidian-style notes app on a Postgres backend. [live](https://kenshi-notes.vercel.app)
-- **Ganga Schedule Universal** — class schedule app with seasonal UI. [live](https://ganga-schedule-universal.vercel.app)
-- **Kenshi Chord** — in progress: audio to chords with Whisper and FastAPI. [source](https://github.com/ryuken25/kenshi-chord)
+- **Kenshi Notes** · Obsidian-style notes app on a Postgres backend. [live](https://kenshi-notes.vercel.app)
+- **Ganga Schedule Universal** · class schedule app with seasonal UI. [live](https://ganga-schedule-universal.vercel.app)
+- **Kenshi Chord** · in progress: audio to chords with Whisper and FastAPI. [source](https://github.com/ryuken25/kenshi-chord)
 
 ## stack
 
@@ -74,11 +74,11 @@ Scope the real problem first. Ship a small working path early. Test in real brow
 
 - S.Kom Information Systems, ITB STIKOM Bali (2026)
 - 2nd place, OSN-K Informatics 2020
-- Based in Bali. Open to relocating to Kuala Lumpur with an employment pass.
+- Based in Bali, Indonesia.
 
 ## proof
 
-Live numbers, pulled from GitHub — not screenshots.
+Live numbers, pulled from GitHub, not screenshots.
 
 <p align="center">
   <img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=ryuken25&theme=github" alt="GitHub profile summary" width="95%" />
@@ -90,8 +90,6 @@ Live numbers, pulled from GitHub — not screenshots.
 </p>
 
 ## contact
-
-Open to full-time roles in Malaysia, remote work, or contract projects.
 
 - **email:** [atar@wyna.dev](mailto:atar@wyna.dev)
 - **telegram:** [@kenshi25](https://t.me/kenshi25)
