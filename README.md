@@ -85,9 +85,12 @@ After a deploy I read the logs for a few days. Most of the real bugs land there,
 ## background
 
 - S.Kom in Information Systems, ITB STIKOM Bali, 2026
-- Web Developer Certification, Bisma Informatika, April 2026, valid to 2029
-- 2nd place, OSN-K Informatics 2020
+- Web Developer Certification, Bisma Informatika. April 2026, valid to April 2029
+- Supply Chain Associate and Project Management Associate, Logical Operations
+- 2nd place in Informatics, National Science Olympiad 2020, regency round in Tabanan
 - Based in Tabanan, Bali
+
+[resume (pdf)](https://wyna.dev/resume.pdf)
 
 ## github
 
@@ -107,3 +110,4 @@ After a deploy I read the logs for a few days. Most of the real bugs land there,
 - **telegram** · [@kenshi25](https://t.me/kenshi25)
 - **x** · [@atttar4](https://x.com/atttar4)
 - **instagram** · [@__winatar](https://instagram.com/__winatar)
+- **resume** · [wyna.dev/resume.pdf](https://wyna.dev/resume.pdf)
