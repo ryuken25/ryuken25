@@ -6,12 +6,12 @@
 
 Seven web apps live in production, and 50+ automation bots delivered to clients since 2023.
 
-[![portfolio](https://img.shields.io/badge/-4c8df6?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjkiLz48ZWxsaXBzZSBjeD0iMTIiIGN5PSIxMiIgcng9IjQuMiIgcnk9IjkiLz48cGF0aCBkPSJNMy4zIDloMTcuNE0zLjMgMTVoMTcuNCIvPjwvZz48L3N2Zz4%3D&logoColor=white)](https://wyna.dev)
+[![portfolio](https://img.shields.io/badge/-000000?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjkiLz48ZWxsaXBzZSBjeD0iMTIiIGN5PSIxMiIgcng9IjQuMiIgcnk9IjkiLz48cGF0aCBkPSJNMy4zIDloMTcuNE0zLjMgMTVoMTcuNCIvPjwvZz48L3N2Zz4%3D&logoColor=white)](https://wyna.dev)
 [![X](https://img.shields.io/badge/-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/atttar4)
-[![Telegram](https://img.shields.io/badge/-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/kenshi25)
-[![Instagram](https://img.shields.io/badge/-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://instagram.com/__winatar)
-[![email](https://img.shields.io/badge/-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:atar@wyna.dev)
-[![resume](https://img.shields.io/badge/-2F6FEB?style=for-the-badge&logo=googledocs&logoColor=white)](https://wyna.dev/resume.pdf)
+[![Telegram](https://img.shields.io/badge/-000000?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/kenshi25)
+[![Instagram](https://img.shields.io/badge/-000000?style=for-the-badge&logo=instagram&logoColor=white)](https://instagram.com/__winatar)
+[![email](https://img.shields.io/badge/-000000?style=for-the-badge&logo=gmail&logoColor=white)](mailto:atar@wyna.dev)
+[![resume](https://img.shields.io/badge/-000000?style=for-the-badge&logo=googledocs&logoColor=white)](https://wyna.dev/resume.pdf)
 
 </div>
 
@@ -38,7 +38,7 @@ LLM APIs sit in the stack for extraction and classification. I write the prompts
 
 Exam prep for the Japanese 介護福祉士 caregiver certification, written for Indonesian learners. 13 sections, 152 levels, six years of past mock exams, and a switch between kanji, furigana, and Indonesian.
 
-The reading modes run on a flex ruby layout I wrote by hand instead of the browser's native `<ruby>`. Native ruby lets long readings collide with the characters next to them, and Safari placed them differently from Chrome.
+React and Vite on Supabase. The reading modes run on a flex ruby layout I wrote by hand instead of the browser's native `<ruby>`. Native ruby lets long readings collide with the characters next to them, and Safari placed them differently from Chrome.
 
 [live](https://kaigo.wyna.dev) · [source](https://github.com/ryuken25/kenshi-kaigo-e-learning) · [case study](https://wyna.dev/#projects)
 
@@ -94,16 +94,18 @@ After a deploy I read the logs for a few days. Most of the real bugs land there,
 ## github
 
 <p align="center">
-  <img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=ryuken25&theme=github" alt="GitHub profile summary" width="95%" />
+  <img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=ryuken25&theme=github" alt="Profile summary: repos, commits, and account age" width="88%" />
 </p>
 
 <p align="center">
-  <img src="https://streak-stats.demolab.com?user=ryuken25&theme=soft-green&hide_border=true&background=f6f8fa&stroke=4c8df6&ring=4c8df6&fire=34d399&currStreakLabel=4c8df6" alt="GitHub streak" width="48%" />
-  <img src="https://ghchart.rshah.org/4c8df6/ryuken25" alt="GitHub contribution chart" width="48%" />
+  <img src="https://github-profile-summary-cards.vercel.app/api/cards/repos-per-language?username=ryuken25&theme=github" alt="Repositories per language" width="43%" />
+  <img src="https://github-profile-summary-cards.vercel.app/api/cards/most-commit-language?username=ryuken25&theme=github" alt="Most committed languages" width="43%" />
 </p>
+
+---
 
 <div align="center">
 
-[atar@wyna.dev](mailto:atar@wyna.dev)
+<sub>Questions about any of this? <a href="mailto:atar@wyna.dev">atar@wyna.dev</a></sub>
 
 </div>
