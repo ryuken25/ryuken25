@@ -59,7 +59,7 @@ Ordering and production tracking for a photo and video studio. Three roles with 
 - **Ganga Schedule Universal** · class schedule app, interface shifts with the season. [live](https://ganga-schedule-universal.vercel.app) · [source](https://github.com/ryuken25/ganga-schedule-universal)
 - **Zano OCR** · upload an image, get structured text back through an LLM pass. [live](https://zano-ocr.vercel.app) · [source](https://github.com/ryuken25/zano-ocr)
 - **Kenshi Downloader** · media downloader with a queue and server-side fetching. [live](https://kenshi-downloader.vercel.app) · [source](https://github.com/ryuken25/kenshi-downloader)
-- **Kenshi Chord** · audio to chords with Whisper on FastAPI. Unfinished, last touched June 2026. [source](https://github.com/ryuken25/kenshi-chord)
+- **Kenshi Chord** · audio to chords with Whisper on FastAPI. Still building this one. [source](https://github.com/ryuken25/kenshi-chord)
 
 Around 50 client bots are not here. Most of them are private work: scraping, multi-account flows, bulk processing. Happy to walk through them in a call.
 
@@ -87,7 +87,7 @@ After a deploy I read the logs for a few days. Most of the real bugs land there,
 - S.Kom in Information Systems, ITB STIKOM Bali, 2026
 - Web Developer Certification, Bisma Informatika, April 2026, valid to 2029
 - 2nd place, OSN-K Informatics 2020
-- Based in Tabanan, Bali. Open to relocating to Malaysia on a sponsored employment pass.
+- Based in Tabanan, Bali
 
 ## github
 
