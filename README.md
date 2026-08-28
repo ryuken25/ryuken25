@@ -6,11 +6,12 @@
 
 Seven web apps live in production, and 50+ automation bots delivered to clients since 2023.
 
-[![portfolio](https://img.shields.io/badge/portfolio-wyna.dev-4c8df6)](https://wyna.dev)
-[![X](https://img.shields.io/badge/X-%40atttar4-000000?logo=x&logoColor=white)](https://x.com/atttar4)
-[![Telegram](https://img.shields.io/badge/Telegram-%40kenshi25-26A5E4?logo=telegram&logoColor=white)](https://t.me/kenshi25)
-[![Instagram](https://img.shields.io/badge/Instagram-%40____winatar-E4405F?logo=instagram&logoColor=white)](https://instagram.com/__winatar)
-[![Email](https://img.shields.io/badge/atar%40wyna.dev-EA4335?logo=maildotru&logoColor=white)](mailto:atar@wyna.dev)
+[![portfolio](https://img.shields.io/badge/-4c8df6?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjkiLz48ZWxsaXBzZSBjeD0iMTIiIGN5PSIxMiIgcng9IjQuMiIgcnk9IjkiLz48cGF0aCBkPSJNMy4zIDloMTcuNE0zLjMgMTVoMTcuNCIvPjwvZz48L3N2Zz4%3D&logoColor=white)](https://wyna.dev)
+[![X](https://img.shields.io/badge/-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/atttar4)
+[![Telegram](https://img.shields.io/badge/-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/kenshi25)
+[![Instagram](https://img.shields.io/badge/-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://instagram.com/__winatar)
+[![email](https://img.shields.io/badge/-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:atar@wyna.dev)
+[![resume](https://img.shields.io/badge/-2F6FEB?style=for-the-badge&logo=googledocs&logoColor=white)](https://wyna.dev/resume.pdf)
 
 </div>
 
@@ -90,8 +91,6 @@ After a deploy I read the logs for a few days. Most of the real bugs land there,
 - 2nd place in Informatics, National Science Olympiad 2020, regency round in Tabanan
 - Based in Tabanan, Bali
 
-[resume (pdf)](https://wyna.dev/resume.pdf)
-
 ## github
 
 <p align="center">
@@ -103,11 +102,8 @@ After a deploy I read the logs for a few days. Most of the real bugs land there,
   <img src="https://ghchart.rshah.org/4c8df6/ryuken25" alt="GitHub contribution chart" width="48%" />
 </p>
 
-## contact
+<div align="center">
 
-- **portfolio** · [wyna.dev](https://wyna.dev)
-- **email** · [atar@wyna.dev](mailto:atar@wyna.dev)
-- **telegram** · [@kenshi25](https://t.me/kenshi25)
-- **x** · [@atttar4](https://x.com/atttar4)
-- **instagram** · [@__winatar](https://instagram.com/__winatar)
-- **resume** · [wyna.dev/resume.pdf](https://wyna.dev/resume.pdf)
+[atar@wyna.dev](mailto:atar@wyna.dev)
+
+</div>
