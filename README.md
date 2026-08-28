@@ -1,16 +1,16 @@
 <div align="center">
 
-# winayagatar
+# winayagatar arya
 
-**AI full-stack developer and automation engineer.**
+**Full-stack and automation developer. Tabanan, Bali, GMT+8.**
 
-I build web products and automation for clients, then keep them running after launch.
+Seven web apps live in production, and 50+ automation bots delivered to clients since 2023.
 
+[![portfolio](https://img.shields.io/badge/portfolio-wyna.dev-4c8df6)](https://wyna.dev)
 [![X](https://img.shields.io/badge/X-%40atttar4-000000?logo=x&logoColor=white)](https://x.com/atttar4)
-[![GitHub](https://img.shields.io/badge/GitHub-ryuken25-181717?logo=github&logoColor=white)](https://github.com/ryuken25)
 [![Telegram](https://img.shields.io/badge/Telegram-%40kenshi25-26A5E4?logo=telegram&logoColor=white)](https://t.me/kenshi25)
-
-[portfolio](https://wyna.dev) · [email](mailto:atar@wyna.dev)
+[![Instagram](https://img.shields.io/badge/Instagram-%40____winatar-E4405F?logo=instagram&logoColor=white)](https://instagram.com/__winatar)
+[![Email](https://img.shields.io/badge/atar%40wyna.dev-EA4335?logo=maildotru&logoColor=white)](mailto:atar@wyna.dev)
 
 </div>
 
@@ -18,67 +18,78 @@ I build web products and automation for clients, then keep them running after la
 
 ```text
 $ winayagatar --status
-> shipping since 2023
-> 4 live apps · 50+ automation bots delivered
-> based in bali · gmt+8
+> 7 apps live in production
+> 50+ automation bots delivered
+> client work since 2023 · tabanan, bali · gmt+8
 ```
 
 ## what i do
 
-I take products from a first sketch to production: data model, UI, deploy, and the fixes that come after. Most of my client work is automation: browser flows, Telegram bots, scraping jobs. Work that used to eat someone's whole afternoon.
+Most of my paid work is automation. Browser flows that log in and click through a site the way a person would, Telegram bots, scrapers on a schedule. A client hands me the job someone does by hand every morning; I hand back something that runs at 6am with nobody watching.
 
-LLMs are part of my daily stack. They handle extraction, classification, generation. Architecture and the final call stay with me.
+The rest is product work: schema, interface, deploy, and the bugs that turn up two weeks later. I usually stay on past handover, because most of these apps are still mine to keep alive.
+
+LLM APIs sit in the stack for extraction and classification. I write the prompts and I read what comes back before a user does.
 
 ## selected work
 
 ### Kenshi Kaigo
 
-Japanese `介護福祉士` exam prep for Indonesian learners. 13 sections, 152 levels, six years of mock exams. Kanji, furigana, and Indonesian reading modes with a custom ruby layout so readings don't collide across browsers.
+Exam prep for the Japanese 介護福祉士 caregiver certification, written for Indonesian learners. 13 sections, 152 levels, six years of past mock exams, and a switch between kanji, furigana, and Indonesian.
 
-[case study](https://wyna.dev) · [live app](https://kaigo.wyna.dev) · [source](https://github.com/ryuken25/kenshi-kaigo-e-learning)
+The reading modes run on a flex ruby layout I wrote by hand instead of the browser's native `<ruby>`. Native ruby lets long readings collide with the characters next to them, and Safari placed them differently from Chrome.
+
+[live](https://kaigo.wyna.dev) · [source](https://github.com/ryuken25/kenshi-kaigo-e-learning) · [case study](https://wyna.dev/#projects)
 
 ### QuestPay
 
-Web3 checkout desk for creator orders. Solo build from the schema to the payment release flow. Still running it.
+Checkout desk for creator orders, paid in crypto. Solo build: schema, interface, payment and release flow, deploy. I still run it.
 
-[case study](https://wyna.dev) · [live app](https://kenshi-questpay.vercel.app) · [source](https://github.com/ryuken25/kenshi-questpay)
+[live](https://kenshi-questpay.vercel.app) · [source](https://github.com/ryuken25/kenshi-questpay) · [case study](https://wyna.dev/#projects)
 
 ### Mellogang Visuals
 
-Client system for a photo/video studio: role access for admin, editor, and client, OTP and Google OAuth login, payment checks, scheduling, PDF invoices.
+Ordering and production tracking for a photo and video studio. Three roles with separate access (admin, editor, client), OTP and Google login, payment verification, scheduling, PDF invoices. CodeIgniter 4 on MySQL.
 
-[case study](https://wyna.dev) · [live app](https://mellogang.vercel.app) · [source](https://github.com/ryuken25/mellogang-website)
+[live](https://mellogang.vercel.app) · [source](https://github.com/ryuken25/mellogangvisuals) · [case study](https://wyna.dev/#projects)
 
 ### more work
 
-- **Kenshi Notes** · Obsidian-style notes app on a Postgres backend. [live](https://kenshi-notes.vercel.app)
-- **Ganga Schedule Universal** · class schedule app with seasonal UI. [live](https://ganga-schedule-universal.vercel.app)
-- **Kenshi Chord** · in progress: audio to chords with Whisper and FastAPI. [source](https://github.com/ryuken25/kenshi-chord)
+- **Kenshi Notes** · Obsidian-style notes app on Postgres. [live](https://kenshi-notes.vercel.app) · [source](https://github.com/ryuken25/kenshi2k-notes)
+- **Ganga Schedule Universal** · class schedule app, interface shifts with the season. [live](https://ganga-schedule-universal.vercel.app) · [source](https://github.com/ryuken25/ganga-schedule-universal)
+- **Zano OCR** · upload an image, get structured text back through an LLM pass. [live](https://zano-ocr.vercel.app) · [source](https://github.com/ryuken25/zano-ocr)
+- **Kenshi Downloader** · media downloader with a queue and server-side fetching. [live](https://kenshi-downloader.vercel.app) · [source](https://github.com/ryuken25/kenshi-downloader)
+- **Kenshi Chord** · audio to chords with Whisper on FastAPI. Unfinished, last touched June 2026. [source](https://github.com/ryuken25/kenshi-chord)
+
+Around 50 client bots are not here. Most of them are private work: scraping, multi-account flows, bulk processing. Happy to walk through them in a call.
 
 ## stack
 
 ```text
 web          TypeScript · React · Next.js · Vite · Tailwind
-backend      FastAPI · Node.js · PHP · CodeIgniter
+backend      FastAPI · Node.js · PHP · CodeIgniter 4
 data         PostgreSQL · Neon · MySQL · Prisma · Supabase
 automation   Python · Playwright · Telegram bots · cron jobs
 ai           OpenAI · Claude · Gemini · agents · tool calling
-delivery     Git/GitHub · Vercel · browser QA
+delivery     Git · Vercel · Cloudflare · browser QA
 ```
 
 ## how i work
 
-Scope the real problem first. Ship a small working path early. Test in real browsers when layout matters. Deploy, watch it, fix what breaks.
+I would rather have a thin path working end to end in week one than a finished plan on paper.
+
+When layout matters I check it in a real browser, not just the dev server. The ruby-text bug in Kaigo never appeared in Chrome, and finding it cost less than shipping it would have.
+
+After a deploy I read the logs for a few days. Most of the real bugs land there, not in QA.
 
 ## background
 
-- S.Kom Information Systems, ITB STIKOM Bali (2026)
+- S.Kom in Information Systems, ITB STIKOM Bali, 2026
+- Web Developer Certification, Bisma Informatika, April 2026, valid to 2029
 - 2nd place, OSN-K Informatics 2020
-- Based in Bali, Indonesia.
+- Based in Tabanan, Bali. Open to relocating to Malaysia on a sponsored employment pass.
 
-## proof
-
-Live numbers, pulled from GitHub, not screenshots.
+## github
 
 <p align="center">
   <img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=ryuken25&theme=github" alt="GitHub profile summary" width="95%" />
@@ -86,20 +97,13 @@ Live numbers, pulled from GitHub, not screenshots.
 
 <p align="center">
   <img src="https://streak-stats.demolab.com?user=ryuken25&theme=soft-green&hide_border=true&background=f6f8fa&stroke=4c8df6&ring=4c8df6&fire=34d399&currStreakLabel=4c8df6" alt="GitHub streak" width="48%" />
-  <img src="https://ghchart.rshah.org/4c8df6/ryuken25" alt="GitHub activity chart" width="48%" />
+  <img src="https://ghchart.rshah.org/4c8df6/ryuken25" alt="GitHub contribution chart" width="48%" />
 </p>
 
 ## contact
 
-- **email:** [atar@wyna.dev](mailto:atar@wyna.dev)
-- **telegram:** [@kenshi25](https://t.me/kenshi25)
-- **x:** [@atttar4](https://x.com/atttar4)
-- **portfolio:** [wyna.dev](https://wyna.dev)
-
-<div align="center">
-
-<sub>built, shipped, and still being improved.</sub>
-
-</div>
-
-<!-- profile README: keep public claims concise and evidence-backed; detailed case studies live at wyna.dev -->
+- **portfolio** · [wyna.dev](https://wyna.dev)
+- **email** · [atar@wyna.dev](mailto:atar@wyna.dev)
+- **telegram** · [@kenshi25](https://t.me/kenshi25)
+- **x** · [@atttar4](https://x.com/atttar4)
+- **instagram** · [@__winatar](https://instagram.com/__winatar)
