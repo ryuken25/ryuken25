@@ -60,7 +60,7 @@ Ordering and production tracking for a photo and video studio. Three roles with 
 - **Ganga Schedule Universal** · class schedule app, interface shifts with the season. [live](https://ganga-schedule-universal.vercel.app) · [source](https://github.com/ryuken25/ganga-schedule-universal)
 - **Zano OCR** · upload an image, get structured text back through an LLM pass. [live](https://zano-ocr.vercel.app) · [source](https://github.com/ryuken25/zano-ocr)
 - **Kenshi Downloader** · media downloader with a queue and server-side fetching. [live](https://kenshi-downloader.vercel.app) · [source](https://github.com/ryuken25/kenshi-downloader)
-- **VERSE** · 3D Web3 landing with a scroll-driven scene, built for a VERSE Weekly jam. [live](https://verse-kenshi.vercel.app) · [source](https://github.com/ryuken25/verse)
+- **VERSE** · 3D Web3 landing with a scroll-driven scene, built for a VERSE Weekly jam. [live](https://verse.wyna.dev) · [source](https://github.com/ryuken25/verse)
 - **Kenshi Chord** · audio to chords with Whisper on FastAPI. Still building this one. [source](https://github.com/ryuken25/kenshi-chord)
 
 Around 50 client bots are not here. Most of them are private work: scraping, multi-account flows, bulk processing. Happy to walk through them in a call.
