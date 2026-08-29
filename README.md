@@ -19,11 +19,7 @@ Seven web apps live in production, and 50+ automation bots delivered to clients 
 
 ## what i do
 
-Most of my paid work is automation. Browser flows that log in and click through a site the way a person would, Telegram bots, scrapers on a schedule. A client hands me the job someone does by hand every morning; I hand back something that runs at 6am with nobody watching.
-
-The rest is product work: schema, interface, deploy, and the bugs that turn up two weeks later. I usually stay on past handover, because most of these apps are still mine to keep alive.
-
-LLM APIs sit in the stack for extraction and classification. I write the prompts and I read what comes back before a user does.
+Most of my paid work is automation. Browser flows that log in and click through a site the way a person would, Telegram bots, scrapers. 
 
 ## selected work
 
@@ -65,23 +61,13 @@ web          TypeScript · React · Next.js · Vite · Tailwind
 backend      FastAPI · Node.js · PHP · CodeIgniter 4
 data         PostgreSQL · Neon · MySQL · Prisma · Supabase
 automation   Python · Playwright · Telegram bots · cron jobs
-ai           OpenAI · Claude · Gemini · agents · tool calling
-delivery     Git · Vercel · Cloudflare · browser QA
+delivery     Git · Vercel · Cloudflare
 ```
-
-## how i work
-
-I would rather have a thin path working end to end in week one than a finished plan on paper.
-
-When layout matters I check it in a real browser, not just the dev server. The ruby-text bug in Kaigo never appeared in Chrome, and finding it cost less than shipping it would have.
-
-After a deploy I read the logs for a few days. Most of the real bugs land there, not in QA.
 
 ## background
 
 - S.Kom in Information Systems, ITB STIKOM Bali, 2026
 - Web Developer Certification, Bisma Informatika. April 2026, valid to April 2029
-- Supply Chain Associate and Project Management Associate, Logical Operations
 - 2nd place in Informatics, National Science Olympiad 2020, regency round in Tabanan
 - Based in Tabanan, Bali
 
