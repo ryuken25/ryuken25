@@ -17,13 +17,6 @@ Seven web apps live in production, and 50+ automation bots delivered to clients 
 
 ---
 
-```text
-$ winayagatar --status
-> 7 apps live in production
-> 50+ automation bots delivered
-> client work since 2023 · tabanan, bali · gmt+8
-```
-
 ## what i do
 
 Most of my paid work is automation. Browser flows that log in and click through a site the way a person would, Telegram bots, scrapers on a schedule. A client hands me the job someone does by hand every morning; I hand back something that runs at 6am with nobody watching.
