@@ -50,7 +50,7 @@ Checkout desk for creator orders, paid in crypto. Solo build: schema, interface,
 
 ### Mellogang Visuals
 
-Two builds for the same Bali studio. The site live now: ten project pages with the film and a stills gallery, an Indonesian/English switch, light and dark themes, and a booking form that hands off to WhatsApp. Separately, the studio's ordering and production-tracking app: admin, editor and client roles, OTP and Google login, payment checks, scheduling, PDF invoices. CodeIgniter 4 on MySQL, Bootstrap and jQuery views.
+Two builds for the same Bali studio. The site live now: a portfolio of film and stills, Indonesian and English copy, light and dark themes, and a booking form that hands off to WhatsApp. Separately, the studio's ordering and production-tracking app: admin, editor and client roles, OTP and Google login, payment checks, scheduling, PDF invoices. CodeIgniter 4 on MySQL, Bootstrap and jQuery views.
 
 [live](https://mellogang.vercel.app) · [source](https://github.com/ryuken25/mellogangvisuals) · [case study](https://wyna.dev/#projects)
 
