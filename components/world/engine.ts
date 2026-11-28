@@ -1,0 +1,548 @@
+// One renderer, four worlds. Scroll position picks a point on the route;
+// the camera holds at each stop, then flies to the next world. The sky runs
+// from morning on the island to night in Experience and dawn at Contact.
+
+import {
+  Box3,
+  BufferAttribute,
+  BufferGeometry,
+  Clock,
+  Color,
+  DirectionalLight,
+  Fog,
+  Group,
+  HemisphereLight,
+  IcosahedronGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  PCFSoftShadowMap,
+  PerspectiveCamera,
+  Points,
+  PointsMaterial,
+  Raycaster,
+  SRGBColorSpace,
+  Scene,
+  SphereGeometry,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+} from "three";
+import type { Material, Object3D } from "three";
+import { C, Kit } from "./kit";
+import type { Spot } from "./kit";
+import { buildHome } from "./home";
+import { buildWorks, worksPoses } from "./works";
+import { buildStory, storyPose } from "./story";
+import { buildContact, contactPose } from "./contact";
+import { LOOP_PHASE, STOPS, ease, storyYear } from "./path";
+import type { Pose, WorldPart } from "./types";
+
+export interface JourneyApi {
+  setPos(p: number): void;
+  focus(id: string | null): void;
+  setActive(world: "works" | "story", key: string | null): void;
+  setPaused(paused: boolean): void;
+  dispose(): void;
+  screenOf(id: string): { x: number; y: number } | null; // for automated QA
+}
+
+interface Opts {
+  reduced: boolean;
+  labels: Record<string, string>;
+  onPick(id: string | null): void;
+}
+
+const ORIGINS = [new Vector3(0, 0, 0), new Vector3(48, 7, -36), new Vector3(96, -3, -12), new Vector3(66, 9, 40)];
+
+// [phase, top, bottom, sun, sunIntensity, hemi, night]
+const SKY: [number, string, string, string, number, number, number][] = [
+  [0.0, "#f3c9b0", "#f6e7d6", "#ffd2a8", 1.6, 0.9, 0.15],
+  [0.22, "#bcd6ee", "#f2eee4", "#fff6e6", 2.4, 1.25, 0],
+  [0.45, "#f0a88a", "#f3d6c2", "#ffb27c", 1.7, 0.95, 0.1],
+  [0.6, "#4b4f7a", "#c98f86", "#ff9a72", 0.8, 0.6, 0.55],
+  [0.78, "#141a33", "#2b2f4a", "#9fb2ff", 0.5, 0.45, 1],
+  [0.92, "#3a3a66", "#e0a99a", "#ffc9a0", 0.9, 0.6, 0.45],
+  [1.0, "#f3c9b0", "#f6e7d6", "#ffd2a8", 1.6, 0.9, 0.15],
+];
+
+export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): JourneyApi {
+  const { reduced } = opts;
+  const small = Math.min(window.innerWidth, window.innerHeight) < 600;
+  const light = small || (navigator.hardwareConcurrency || 8) <= 4;
+  const shadows = !light;
+
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, light ? 1.5 : 1.75));
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.shadowMap.enabled = shadows;
+  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.domElement.className = "j-canvas";
+  host.appendChild(renderer.domElement);
+
+  const scene = new Scene();
+  scene.fog = new Fog(0xf6e7d6, 38, 130);
+  const camera = new PerspectiveCamera(32, 1, 0.1, 400);
+
+  const hemi = new HemisphereLight(0xffffff, 0xb8a58e, 1.1);
+  scene.add(hemi);
+  const sun = new DirectionalLight(0xffffff, 2.2);
+  sun.castShadow = shadows;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 60 });
+  sun.shadow.bias = -0.0015;
+  sun.shadow.radius = 4;
+  scene.add(sun, sun.target);
+
+  const kit = new Kit(25, shadows);
+  const parts: WorldPart[] = [
+    buildHome(kit, reduced, light),
+    buildWorks(kit, reduced, light),
+    buildStory(kit, reduced, light),
+    buildContact(kit, reduced, light),
+  ];
+  parts.forEach((p, i) => {
+    p.root.position.copy(ORIGINS[i]);
+    scene.add(p.root);
+  });
+  for (const s of kit.spots) s.baseY = s.baseY || s.group.position.y;
+
+  // ---------- clouds, stars, sun ----------
+  const clouds: Group[] = [];
+  const puffGeos = [0.5, 0.7, 0.9].map((r) => new IcosahedronGeometry(r, 1));
+  const cloudMat = kit.mat(C.white);
+  for (let i = 0; i < (light ? 14 : 26); i++) {
+    const g = new Group();
+    const n = 3 + Math.floor(kit.rand() * 3);
+    for (let k = 0; k < n; k++) {
+      const puff = kit.outlined(puffGeos[Math.floor(kit.rand() * 3)], cloudMat);
+      puff.children[0].castShadow = false;
+      puff.position.set(k * 0.75 - n * 0.37, kit.rand() * 0.3, (kit.rand() - 0.5) * 0.5);
+      g.add(puff);
+    }
+    g.position.set(-30 + kit.rand() * 160, -10 + kit.rand() * 22, -50 + kit.rand() * 100);
+    // keep clouds out of the islands
+    for (const o of ORIGINS) if (g.position.distanceTo(o) < 12) g.position.y += 14;
+    g.scale.setScalar(0.9 + kit.rand() * 1.2);
+    g.userData.sp = 0.15 + kit.rand() * 0.25;
+    scene.add(g);
+    clouds.push(g);
+  }
+
+  const starGeo = new BufferGeometry();
+  const starPos = new Float32Array(400 * 3);
+  for (let i = 0; i < 400; i++) {
+    const a = kit.rand() * Math.PI * 2;
+    const y = kit.rand() * 0.9 - 0.05;
+    const r = Math.sqrt(1 - y * y);
+    starPos.set([Math.cos(a) * r * 150, y * 150, Math.sin(a) * r * 150], i * 3);
+  }
+  starGeo.setAttribute("position", new BufferAttribute(starPos, 3));
+  const starMat = new PointsMaterial({ color: 0xffffff, size: 0.5, transparent: true, opacity: 0, fog: false });
+  const stars = new Points(starGeo, starMat);
+  stars.frustumCulled = false;
+  scene.add(stars);
+
+  const orbMat = new MeshBasicMaterial({ color: 0xfff1d0, fog: false });
+  const orb = new Mesh(new SphereGeometry(4, 20, 16), orbMat);
+  scene.add(orb);
+
+  // ---------- poses ----------
+  const isPhone = () => width < 760;
+  const W = worksPoses(ORIGINS[1]);
+  const basePoses: Pose[] = [
+    { pos: new Vector3(0, 6.4, 16.8), look: new Vector3(0, 0.2, 0) },
+    { pos: new Vector3(0, 5.0, 12.8), look: new Vector3(0, 0.7, 0.3) },
+    W.code,
+    W.edits,
+    storyPose(ORIGINS[2], 2020, false),
+    contactPose(ORIGINS[3]),
+  ];
+  // the "now" stop turns the island so the farm and the warung face you
+  const SPIN_FOR: Record<number, number> = { 1: 1.1 };
+
+  const tmpPose = (): Pose => ({ pos: new Vector3(), look: new Vector3() });
+  const up = new Vector3(0, 1, 0);
+  const vR = new Vector3();
+  const vU = new Vector3();
+  const vD = new Vector3();
+
+  // Pan a pose sideways/down so the subject sits clear of the HTML panels.
+  function framePose(p: Pose, fx: number, fy: number) {
+    vD.subVectors(p.look, p.pos);
+    const dist = vD.length();
+    vD.normalize();
+    vR.crossVectors(vD, up).normalize();
+    vU.crossVectors(vR, vD).normalize();
+    const halfH = dist * Math.tan((camera.fov * Math.PI) / 360);
+    const halfW = halfH * camera.aspect;
+    const sx = -fx * halfW;
+    const sy = -fy * halfH;
+    p.pos.addScaledVector(vR, sx).addScaledVector(vU, sy);
+    p.look.addScaledVector(vR, sx).addScaledVector(vU, sy);
+    return p;
+  }
+
+  function dwellPose(i: number, k: number, out: Pose) {
+    const st = STOPS[i % STOPS.length];
+    const idx = i % STOPS.length;
+    if (st.id === "experience") {
+      const sp = storyPose(ORIGINS[2], storyYear(k * st.dwell), isPhone());
+      out.pos.copy(sp.pos);
+      out.look.copy(sp.look);
+    } else {
+      const b = basePoses[idx];
+      out.pos.copy(b.pos);
+      out.look.copy(b.look);
+      if (isPhone()) {
+        // step back on narrow screens so the whole scene fits
+        vD.subVectors(out.pos, out.look).multiplyScalar(idx === 0 ? 0.5 : 0.38);
+        out.pos.add(vD);
+      }
+      // a slow drift while you read
+      vD.subVectors(out.look, out.pos).normalize();
+      vR.crossVectors(vD, up).normalize();
+      out.pos.addScaledVector(vR, (k - 0.5) * 1.2);
+    }
+    const f = isPhone() ? st.mframe : st.frame;
+    return framePose(out, f[0], f[1]);
+  }
+
+  const pA = tmpPose();
+  const pB = tmpPose();
+  function routePose(pos: number, out: Pose) {
+    const N = STOPS.length;
+    const i = Math.floor(pos);
+    const frac = pos - i;
+    const st = STOPS[((i % N) + N) % N];
+    const ii = ((i % N) + N) % N;
+    if (frac <= st.dwell) return dwellPose(ii, frac / st.dwell, out);
+    const t = ease((frac - st.dwell) / (1 - st.dwell));
+    dwellPose(ii, 1, pA);
+    dwellPose((ii + 1) % N, 0, pB);
+    out.pos.lerpVectors(pA.pos, pB.pos, t);
+    // turn toward the next world early, so you watch it come closer
+    out.look.lerpVectors(pA.look, pB.look, Math.min(1, t * 1.7));
+    const d = pA.pos.distanceTo(pB.pos);
+    out.pos.y += Math.sin(t * Math.PI) * Math.min(7, d * 0.08);
+    return out;
+  }
+
+  function phaseAt(pos: number) {
+    const N = STOPS.length;
+    const i = Math.floor(pos);
+    const ii = ((i % N) + N) % N;
+    const st = STOPS[ii];
+    const next = ii + 1 < N ? STOPS[ii + 1].phase : LOOP_PHASE;
+    const frac = pos - i;
+    if (frac <= st.dwell) return st.phase;
+    return st.phase + (next - st.phase) * ease((frac - st.dwell) / (1 - st.dwell));
+  }
+
+  // ---------- state ----------
+  let width = 1;
+  let height = 1;
+  let posTarget = 0;
+  let posCur = 0;
+  let paused = false;
+  let disposed = false;
+  let hovered: Spot | null = null;
+  let focused: Spot | null = null;
+  let focusK = 0;
+  const camPose = tmpPose();
+  const want = tmpPose();
+  const focusPose = tmpPose();
+  let firstFrame = true;
+  const spinVel = [0, 0, 0, 0];
+  let dragging = false;
+  const mouse = new Vector2();
+  const parallax = new Vector2();
+
+  function resize() {
+    width = host.clientWidth || 1;
+    height = host.clientHeight || 1;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.fov = width < 480 ? 52 : width < 760 ? 46 : width < 1100 ? 38 : 32;
+    camera.updateProjectionMatrix();
+  }
+  const ro = new ResizeObserver(resize);
+  ro.observe(host);
+  resize();
+
+  function currentWorld() {
+    const N = STOPS.length;
+    const i = Math.round(posCur);
+    const ii = ((Math.floor(posCur) % N) + N) % N;
+    const frac = posCur - Math.floor(posCur);
+    const st = STOPS[ii];
+    if (frac > st.dwell + (1 - st.dwell) * 0.5) return STOPS[(ii + 1) % N].world;
+    void i;
+    return st.world;
+  }
+
+  // ---------- pointer ----------
+  const raycaster = new Raycaster();
+  const ndc = new Vector2();
+  function pick(x: number, y: number): Spot | null {
+    const rect = renderer.domElement.getBoundingClientRect();
+    ndc.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    raycaster.far = 60;
+    const hits = raycaster.intersectObjects(kit.hitTargets, false);
+    return hits.length ? (hits[0].object.userData.spot as Spot) : null;
+  }
+
+  let down: { x: number; y: number; t: number; moved: boolean; lastX: number } | null = null;
+  const el = renderer.domElement;
+  el.style.touchAction = "pan-y";
+  const onDown = (e: PointerEvent) => {
+    down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, lastX: e.clientX };
+  };
+  const onMove = (e: PointerEvent) => {
+    mouse.set((e.clientX / width) * 2 - 1, (e.clientY / height) * 2 - 1);
+    if (down) {
+      const dx = e.clientX - down.lastX;
+      down.lastX = e.clientX;
+      const mx = Math.abs(e.clientX - down.x);
+      const my = Math.abs(e.clientY - down.y);
+      if (mx + my > 8) down.moved = true;
+      if (down.moved && mx > my) {
+        dragging = true;
+        const w = currentWorld();
+        parts[w].spin.rotation.y += dx * 0.006;
+        spinVel[w] = dx * 0.006;
+        tip.classList.remove("on");
+      }
+      return;
+    }
+    if (e.pointerType === "mouse") setHover(pick(e.clientX, e.clientY));
+  };
+  const onUp = (e: PointerEvent) => {
+    const d = down;
+    down = null;
+    dragging = false;
+    if (!d || d.moved || performance.now() - d.t > 700) return;
+    const s = pick(e.clientX, e.clientY);
+    if (s) opts.onPick(s.id);
+    else if (focused) opts.onPick(null);
+  };
+  const onLeave = () => {
+    setHover(null);
+    mouse.set(0, 0);
+  };
+  function setHover(s: Spot | null) {
+    hovered = s;
+    el.style.cursor = s ? "pointer" : "grab";
+    if (!s) tip.classList.remove("on");
+  }
+  el.style.cursor = "grab";
+  el.addEventListener("pointerdown", onDown);
+  el.addEventListener("pointermove", onMove);
+  el.addEventListener("pointerup", onUp);
+  el.addEventListener("pointercancel", () => ((down = null), (dragging = false)));
+  el.addEventListener("pointerleave", onLeave);
+
+  // ---------- sky ----------
+  const keys = SKY.map((k) => ({ p: k[0], top: new Color(k[1]), bot: new Color(k[2]), sun: new Color(k[3]), si: k[4], hi: k[5], night: k[6] }));
+  const cTop = new Color();
+  const cBot = new Color();
+  const cSun = new Color();
+  const white = new Color(0xffffff);
+  function sky(p: number) {
+    let i = 0;
+    while (i < keys.length - 2 && p > keys[i + 1].p) i++;
+    const a = keys[i];
+    const b = keys[i + 1];
+    const k = ease(Math.min(1, Math.max(0, (p - a.p) / (b.p - a.p))));
+    cTop.copy(a.top).lerp(b.top, k);
+    cBot.copy(a.bot).lerp(b.bot, k);
+    cSun.copy(a.sun).lerp(b.sun, k);
+    return { si: a.si + (b.si - a.si) * k, hi: a.hi + (b.hi - a.hi) * k, night: a.night + (b.night - a.night) * k };
+  }
+
+  // ---------- loop ----------
+  const clock = new Clock();
+  const tmp = new Vector3();
+  let t = 0;
+  let raf = 0;
+  let lastTop = "";
+
+  function frame() {
+    if (disposed) return;
+    raf = requestAnimationFrame(frame);
+    if (paused) return;
+    const dt = Math.min(clock.getDelta(), 0.05);
+    t += dt;
+
+    // follow scroll, smoothly; wrap around the loop without flying backwards
+    const N = STOPS.length;
+    if (posTarget - posCur > N / 2) posCur += N;
+    if (posCur - posTarget > N / 2) posCur -= N;
+    posCur = firstFrame || reduced ? posTarget : posCur + (posTarget - posCur) * (1 - Math.exp(-dt * 5));
+
+    routePose(posCur, want);
+    const ph = phaseAt(posCur) % 1;
+    const s = sky(ph);
+
+    // focus on a clicked object
+    focusK += ((focused ? 1 : 0) - focusK) * (1 - Math.exp(-dt * (reduced ? 60 : 4)));
+    if (focused) {
+      focused.group.getWorldPosition(focusPose.look);
+      focusPose.look.y += focused.labelAt.y * 0.45;
+      tmp.subVectors(want.pos, focusPose.look).setY(0).normalize();
+      const dist = isPhone() ? 6.2 : 4.6 + focused.labelAt.y;
+      focusPose.pos.copy(focusPose.look).addScaledVector(tmp, dist);
+      focusPose.pos.y += 1.4;
+      framePose(focusPose, isPhone() ? 0 : -0.3, isPhone() ? 0.42 : 0);
+    }
+    if (focusK > 0.001) {
+      want.pos.lerp(focusPose.pos, ease(focusK));
+      want.look.lerp(focusPose.look, ease(focusK));
+    }
+
+    if (firstFrame) {
+      camPose.pos.copy(want.pos);
+      camPose.look.copy(want.look);
+      firstFrame = false;
+    } else {
+      const k = 1 - Math.exp(-dt * 7);
+      camPose.pos.lerp(want.pos, k);
+      camPose.look.lerp(want.look, k);
+    }
+    parallax.lerp(mouse, 0.04);
+    camera.position.copy(camPose.pos);
+    if (!reduced) {
+      camera.position.x += parallax.x * 0.35;
+      camera.position.y -= parallax.y * 0.2;
+    }
+    camera.lookAt(camPose.look);
+
+    // sky, light, fog
+    const top = `#${cTop.getHexString()}`;
+    if (top !== lastTop) {
+      lastTop = top;
+      host.style.setProperty("--sky-top", top);
+      host.style.setProperty("--sky-bot", `#${cBot.getHexString()}`);
+      host.dataset.night = s.night > 0.5 ? "1" : "0";
+    }
+    (scene.fog as Fog).color.copy(cBot);
+    sun.color.copy(cSun);
+    sun.intensity = s.si;
+    hemi.intensity = s.hi;
+    hemi.color.copy(cTop).lerp(white, 0.5);
+    const arc = ph * Math.PI * 2;
+    tmp.set(Math.cos(arc + Math.PI) * -0.8, 0.25 + Math.sin(arc) * 0.35, -1).normalize();
+    orb.position.copy(camera.position).addScaledVector(tmp, 170);
+    orbMat.color.set(s.night > 0.5 ? 0xe8ecff : 0xfff1d0);
+    sun.target.position.copy(camPose.look);
+    sun.position.copy(camPose.look).add(new Vector3(6, 14, 8));
+    stars.position.copy(camera.position);
+    starMat.opacity = s.night * 0.95;
+    for (const g of kit.glowMats) g.opacity = Math.min(1, s.night * 1.3) * 0.85;
+
+    // worlds: spin, idle loops
+    const cw = currentWorld();
+    parts.forEach((p, i) => {
+      const near = camera.position.distanceTo(ORIGINS[i]) < 55;
+      p.root.visible = camera.position.distanceTo(ORIGINS[i]) < 190;
+      if (i === cw && !dragging) {
+        const stopIdx = ((Math.floor(posCur) % N) + N) % N;
+        const target = STOPS[stopIdx].world === i ? SPIN_FOR[stopIdx] : undefined;
+        if (focused) {
+          spinVel[i] = 0;
+        } else if (target !== undefined) {
+          p.spin.rotation.y += (shortest(p.spin.rotation.y, target) - p.spin.rotation.y) * Math.min(1, dt * 2.5);
+        } else if (p.autoSpin) {
+          p.spin.rotation.y += spinVel[i];
+          spinVel[i] *= 0.93;
+          if (!reduced && Math.abs(spinVel[i]) < 0.0005) p.spin.rotation.y += dt * 0.06;
+        } else {
+          p.spin.rotation.y += spinVel[i];
+          spinVel[i] *= 0.9;
+          p.spin.rotation.y += (0 - p.spin.rotation.y) * Math.min(1, dt * 1.2);
+        }
+      }
+      if (p.root.visible) p.update(t, dt, s.night, near);
+    });
+
+    // hover lift and outline color
+    for (const sp of kit.spots) {
+      const on = sp === hovered || sp === focused || (hovered && sp.id === hovered.id);
+      const target = on ? 1 : 0;
+      if (Math.abs(target - sp.hover) < 0.001) continue;
+      sp.hover += (target - sp.hover) * Math.min(1, dt * 10);
+      sp.group.position.y = sp.baseY + sp.hover * 0.14;
+      sp.outline.uniforms.color.value.setHex(sp.hover > 0.5 ? C.blue : C.ink);
+      sp.outline.uniforms.thickness.value = 0.03 + sp.hover * 0.02;
+    }
+
+    if (hovered && !focused) {
+      hovered.group.getWorldPosition(tmp);
+      tmp.y += hovered.labelAt.y + 0.2;
+      tmp.project(camera);
+      tip.style.transform = `translate(${((tmp.x + 1) / 2) * width}px, ${((1 - tmp.y) / 2) * height}px)`;
+      const label = opts.labels[hovered.id] ?? opts.labels[hovered.id.split("~")[0]] ?? hovered.id;
+      if (tip.textContent !== label) tip.textContent = label;
+      tip.classList.add("on");
+    }
+
+    for (const c of clouds) {
+      if (!reduced) c.position.x += dt * c.userData.sp;
+      if (c.position.x > 135) c.position.x = -35;
+    }
+
+    renderer.render(scene, camera);
+  }
+  frame();
+
+  return {
+    setPos(p) {
+      posTarget = p;
+    },
+    focus(id) {
+      focused = id ? kit.spots.find((s) => s.id === id || s.id === `${id}~walk`) ?? null : null;
+      if (focused) tip.classList.remove("on");
+    },
+    setActive(world, key) {
+      parts[world === "works" ? 1 : 2].setActive?.(key);
+    },
+    screenOf(id) {
+      const s = kit.spots.find((x) => x.id === id);
+      if (!s) return null;
+      const m = kit.hitTargets.find((o) => o.userData.spot === s) ?? s.group;
+      new Box3().setFromObject(m).getCenter(tmp);
+      tmp.project(camera);
+      return { x: ((tmp.x + 1) / 2) * width, y: ((1 - tmp.y) / 2) * height };
+    },
+    setPaused(p) {
+      paused = p;
+      if (!p) clock.getDelta();
+    },
+    dispose() {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointerleave", onLeave);
+      scene.traverse((o: Object3D) => {
+        const m = o as Mesh;
+        m.geometry?.dispose();
+        const mm = m.material as Material | Material[] | undefined;
+        if (Array.isArray(mm)) mm.forEach((x) => x.dispose());
+        else mm?.dispose();
+      });
+      kit.textures.forEach((x) => x.dispose());
+      renderer.dispose();
+      el.remove();
+    },
+  };
+}
+
+function shortest(from: number, to: number) {
+  let d = (to - from) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return from + d;
+}
