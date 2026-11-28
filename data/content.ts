@@ -52,11 +52,15 @@ export interface Project {
   stack: string[];
   live?: string;
   repo?: string;
+  shot?: string;
+  featured?: boolean;
 }
 
 export const projects: Project[] = [
   {
     slug: "kaigo",
+    shot: "/work/kaigo.webp",
+    featured: true,
     name: "Kenshi Kaigo",
     status: "live",
     line: "Exam prep for Japan's caregiver certification (介護福祉士), with Indonesian support.",
@@ -71,6 +75,8 @@ export const projects: Project[] = [
   },
   {
     slug: "questpay",
+    shot: "/work/questpay.webp",
+    featured: true,
     name: "QuestPay",
     status: "live",
     line: "A checkout desk for Web3 creators. Order in, payment confirmed, funds released.",
@@ -84,6 +90,8 @@ export const projects: Project[] = [
   },
   {
     slug: "mellogang",
+    shot: "/work/mellogang.webp",
+    featured: true,
     name: "Mellogang Visuals",
     status: "client",
     line: "Website and ordering system for a photo and video studio in Bali.",
@@ -111,6 +119,7 @@ export const projects: Project[] = [
   },
   {
     slug: "ganga",
+    shot: "/work/ganga.webp",
     name: "Ganga Schedule Universal",
     status: "live",
     line: "A class schedule that changes its look with the season.",
@@ -124,6 +133,7 @@ export const projects: Project[] = [
   },
   {
     slug: "downloader",
+    shot: "/work/downloader.webp",
     name: "Kenshi Downloader",
     status: "live",
     line: "Media downloader with a visible queue and server-side fetching.",
@@ -137,6 +147,7 @@ export const projects: Project[] = [
   },
   {
     slug: "zano",
+    shot: "/work/zano.webp",
     name: "Zano OCR",
     status: "live",
     line: "Upload a photo of a document, get clean structured text back.",
@@ -174,6 +185,7 @@ export const projects: Project[] = [
   },
   {
     slug: "verse",
+    shot: "/work/verse.webp",
     name: "VERSE",
     status: "side",
     line: "3D Web3 landing page with scroll-driven camera moves, made for a VERSE Weekly jam.",

@@ -13,6 +13,9 @@ import {
 } from "@/data/content";
 import ThemeToggle from "@/components/ThemeToggle";
 import LocalTime from "@/components/LocalTime";
+import HoverPreview from "@/components/HoverPreview";
+import Reveal from "@/components/Reveal";
+import CopyEmail from "@/components/CopyEmail";
 
 function hostOf(url: string) {
   return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -30,7 +33,7 @@ function ProjectRow({ p, i }: { p: Project; i: number }) {
   return (
     <li>
       <details className="project" id={p.slug}>
-        <summary>
+        <summary data-shot={p.shot}>
           <span className="p-num">{String(i + 1).padStart(2, "0")}</span>
           <span className="p-name">{p.name}</span>
           <span className="p-line">{p.line}</span>
@@ -42,6 +45,17 @@ function ProjectRow({ p, i }: { p: Project; i: number }) {
             {p.notes.map((n) => (
               <p key={n}>{n}</p>
             ))}
+            {p.shot && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                className="p-shot"
+                src={p.shot}
+                alt={`Screenshot of ${p.name}`}
+                width={1280}
+                height={800}
+                loading="lazy"
+              />
+            )}
           </div>
           <dl className="p-meta">
             <div>
@@ -78,8 +92,52 @@ function ProjectRow({ p, i }: { p: Project; i: number }) {
   );
 }
 
+function Featured({ p, i }: { p: Project; i: number }) {
+  return (
+    <article className={`feat${i % 2 ? " flip" : ""}`} data-reveal>
+      <a
+        className="feat-shot"
+        href={p.live}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Open ${p.name}`}
+        tabIndex={-1}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={p.shot} alt={`Screenshot of ${p.name}`} width={1280} height={800} loading="lazy" />
+      </a>
+      <div className="feat-text">
+        <p className="feat-num">
+          {String(i + 1).padStart(2, "0")}
+          <span className={`p-status s-${p.status}`}>{statusLabel[p.status]}</span>
+        </p>
+        <h3>{p.name}</h3>
+        <p className="feat-line">{p.line}</p>
+        <p className="feat-note">{p.notes[p.notes.length > 1 ? 1 : 0]}</p>
+        <p className="feat-stack">{p.stack.join(" / ")}</p>
+        <p className="p-links">
+          {p.live && (
+            <a href={p.live} target="_blank" rel="noopener noreferrer">
+              {hostOf(p.live)}
+              <Arrow />
+            </a>
+          )}
+          {p.repo && (
+            <a href={p.repo} target="_blank" rel="noopener noreferrer">
+              Source
+              <Arrow />
+            </a>
+          )}
+        </p>
+      </div>
+    </article>
+  );
+}
+
 export default function Home() {
   const liveCount = projects.filter((p) => p.status === "live" || p.status === "client").length;
+  const featured = projects.filter((p) => p.featured);
+  const rest = projects.filter((p) => !p.featured);
 
   return (
     <>
@@ -155,16 +213,30 @@ export default function Home() {
 
         <section id="work" className="section wrap" aria-labelledby="work-h">
           <div className="section-head">
-            <h2 id="work-h">Work</h2>
+            <h2 id="work-h">Selected work</h2>
             <p className="section-note">
-              {projects.length} projects, {liveCount} of them live. Open any row for the details.
+              {projects.length} projects, {liveCount} of them live.
             </p>
           </div>
-          <ol className="projects">
-            {projects.map((p, i) => (
-              <ProjectRow key={p.slug} p={p} i={i} />
+          <div className="feats">
+            {featured.map((p, i) => (
+              <Featured key={p.slug} p={p} i={i} />
             ))}
-          </ol>
+          </div>
+
+          <div className="more" data-reveal>
+            <div className="more-head">
+              <h3>Everything else</h3>
+              <p className="section-note">Open a row for the details.</p>
+            </div>
+            <HoverPreview>
+              <ol className="projects" start={featured.length + 1}>
+                {rest.map((p, i) => (
+                  <ProjectRow key={p.slug} p={p} i={i + featured.length} />
+                ))}
+              </ol>
+            </HoverPreview>
+          </div>
         </section>
 
         <section id="experience" className="section wrap" aria-labelledby="exp-h">
@@ -173,7 +245,7 @@ export default function Home() {
           </div>
           <ol className="jobs">
             {experience.map((j) => (
-              <li className="job" key={j.role}>
+              <li className="job" key={j.role} data-reveal>
                 <p className="job-years">{j.years}</p>
                 <div>
                   <h3>{j.role}</h3>
@@ -196,7 +268,7 @@ export default function Home() {
           <div className="section-head">
             <h2 id="about-h">About</h2>
           </div>
-          <div className="about">
+          <div className="about" data-reveal>
             <div className="about-text">
               {about.map((t) => (
                 <p key={t}>{t}</p>
@@ -220,39 +292,58 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="contact" className="section contact wrap" aria-labelledby="contact-h">
-          <h2 id="contact-h">{contact.heading}</h2>
-          <p>{contact.text}</p>
-          <a className="big-mail" href={`mailto:${site.email}`}>
-            {site.email}
-          </a>
-          <ul className="contact-links">
-            <li>
-              <a href={site.github} target="_blank" rel="noopener noreferrer">
-                github.com/{site.githubHandle}
-                <Arrow />
-              </a>
-            </li>
-            <li>
-              <a href={site.instagram} target="_blank" rel="noopener noreferrer">
-                instagram.com/{site.instagramHandle}
-                <Arrow />
-              </a>
-            </li>
-            <li>
-              <a href={site.resume} target="_blank" rel="noopener noreferrer">
-                Resume (PDF)
-                <Arrow />
-              </a>
-            </li>
-          </ul>
-        </section>
       </main>
 
-      <footer className="foot wrap">
-        <p>Made in Tabanan, Bali. © {new Date().getFullYear()} {site.fullName}.</p>
-        <a href="#top">Back to top</a>
-      </footer>
+      <section id="contact" className="contact" aria-labelledby="contact-h">
+        <div className="wrap contact-inner">
+          <div className="contact-main" data-reveal>
+            <p className="contact-label">Contact</p>
+            <h2 id="contact-h">{contact.heading}</h2>
+            <p className="contact-text">{contact.text}</p>
+            <div className="mail-row">
+              <a className="big-mail" href={`mailto:${site.email}`}>
+                {site.email}
+              </a>
+              <CopyEmail email={site.email} />
+            </div>
+          </div>
+          <ul className="contact-list" data-reveal>
+            <li>
+              <span>GitHub</span>
+              <a href={site.github} target="_blank" rel="noopener noreferrer">
+                {site.githubHandle}
+                <Arrow />
+              </a>
+            </li>
+            <li>
+              <span>Instagram</span>
+              <a href={site.instagram} target="_blank" rel="noopener noreferrer">
+                {site.instagramHandle}
+                <Arrow />
+              </a>
+            </li>
+            <li>
+              <span>Resume</span>
+              <a href={site.resume} target="_blank" rel="noopener noreferrer">
+                One page, PDF
+                <Arrow />
+              </a>
+            </li>
+            <li>
+              <span>Based in</span>
+              <span className="c-val">
+                {site.place}
+                <LocalTime timeZone={site.timeZone} />
+              </span>
+            </li>
+          </ul>
+        </div>
+        <footer className="foot wrap">
+          <p>Made in Tabanan, Bali. © {new Date().getFullYear()} {site.fullName}.</p>
+          <a href="#top">Back to top</a>
+        </footer>
+      </section>
+      <Reveal />
     </>
   );
 }

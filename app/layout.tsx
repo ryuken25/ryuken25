@@ -57,7 +57,7 @@ export const viewport: Viewport = {
 };
 
 // Runs before paint so a saved theme never flashes the wrong colors.
-const themeScript = `try{var t=localStorage.getItem("wyna-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+const themeScript = `document.documentElement.classList.add("js");try{var t=localStorage.getItem("wyna-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
