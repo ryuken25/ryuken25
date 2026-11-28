@@ -21,19 +21,20 @@ export const site = {
   photoAlt: "Winayagatar in a dark suit against a blue backdrop.",
   metaTitle: "Winayagatar Arya, full-stack and automation developer",
   metaDescription:
-    "I build web apps and the automation behind them from Tabanan, Bali. Seven apps live in production and 50+ client bots shipped since 2023.",
+    "I build web apps and the automation behind them from Tabanan, Bali. Nine apps live in production, 50+ client bots shipped since 2023.",
 } as const;
 
 export const intro = [
-  "I build web apps and the automation that runs behind them, mostly for clients. Seven of those apps are live right now, and I've shipped more than 50 bots since 2023."
+  "I build web apps and the automation that runs behind them, mostly for clients. Nine of those apps are live right now, and I've shipped more than 50 bots since 2023."
 ];
 
 export const now =
-  "Teaching a FastAPI service to turn songs into chord charts (Kenshi Chord), and looking after the seven apps below.";
+  "Building Wyna Farm and the Warkop Mangsiko site, teaching Kenshi Chord to hear chords, and editing for three TikTok channels.";
 
-export type Status = "live" | "client" | "building" | "private" | "side";
+export type Status = "current" | "live" | "client" | "building" | "private" | "side";
 
 export const statusLabel: Record<Status, string> = {
+  current: "Current",
   live: "Live",
   client: "Client",
   building: "Building",
@@ -54,9 +55,39 @@ export interface Project {
   repo?: string;
   shot?: string;
   featured?: boolean;
+  current?: boolean;
 }
 
 export const projects: Project[] = [
+  {
+    slug: "farm",
+    name: "Wyna Farm",
+    shot: "/work/pertanian.webp",
+    current: true,
+    status: "current",
+    line: "A planting simulator for farmers in the Bali highlands.",
+    notes: [
+      "Pick a crop and a place, like Bedugul at 1,232 m, and it runs the season on the 16-day weather forecast, then climate averages. It tells you early when a crop won't like the altitude or the rain.",
+      "13 vegetables, advice for your location, an offline Q&A, a photo check, and an AI consult that only talks about farming and runs on free models so it never burns money. The whole app is one HTML file, so it works as a guest even without the server.",
+    ],
+    role: "Everything, still in progress.",
+    stack: ["Vanilla JS", "Vercel Functions", "Neon Postgres", "OpenRouter"],
+    live: "https://pertanian.wyna.dev/",
+  },
+  {
+    slug: "warkop",
+    name: "Warkop Mangsiko",
+    shot: "/work/warkop.webp",
+    current: true,
+    status: "current",
+    line: "Website for a family warung in Bedugul that smokes brisket and chicken.",
+    notes: [
+      "Menu, story, opening hours and directions, in Indonesian and English. Groups book a day ahead through a form that goes straight to the warung's WhatsApp.",
+    ],
+    role: "Design, build and deploy.",
+    stack: ["Next.js", "Vercel"],
+    live: "https://warkopmangsiko.vercel.app/",
+  },
   {
     slug: "kaigo",
     shot: "/work/kaigo.webp",
@@ -98,10 +129,11 @@ export const projects: Project[] = [
     notes: [
       "Two builds for the same studio. The public site shows their film and stills work, one page per project, in Indonesian and English with light and dark themes. Booking fills in a form and hands it straight to WhatsApp.",
       "Separately, an ordering and production-tracking app: Admin, Editor and Client roles, OTP and Google sign-in, payment checks, shoot scheduling and PDF invoices.",
+      "Some of the VFX edits in their films are mine too.",
     ],
     role: "Sole developer on both, from requirements to deploy.",
     stack: ["CodeIgniter 4", "PHP", "MySQL", "vanilla JS"],
-    live: "https://mellogang.vercel.app/",
+    live: "https://mellogang.wyna.dev/",
     repo: "https://github.com/ryuken25/mellogangvisuals",
   },
   {
@@ -236,7 +268,7 @@ export const experience: Job[] = [
     where: "Independent, Bali",
     text: "Web apps, scraping pipelines and internal tools for clients. I scope the work, set the price, build it, deploy it and keep it running.",
     points: [
-      "Seven products running in production on Vercel, with Neon and Supabase Postgres",
+      "Nine products running in production on Vercel, with Neon and Supabase Postgres",
       "50+ automation bots for scraping, Telegram flows and bulk processing",
       "LLM APIs for structured extraction and agent workflows. A person checks the output before it reaches a user.",
     ],
@@ -245,7 +277,7 @@ export const experience: Job[] = [
     years: "2025",
     role: "Full-stack developer and video editor, contract",
     where: "Mellogang Visuals, photo and video studio",
-    text: "Sole developer on two builds for the same studio: the public site at mellogang.vercel.app and a separate ordering and production-tracking app.",
+    text: "Sole developer on two builds for the same studio: the public site at mellogang.wyna.dev and a separate ordering and production-tracking app.",
     points: [
       "Studio site: film and stills portfolio, Indonesian and English, light and dark themes, WhatsApp booking",
       "Ordering app: Admin, Editor and Client roles, OTP and Google sign-in, payment checks, scheduling, PDF invoices",
@@ -295,3 +327,73 @@ export const contact = {
   heading: "Say hi",
   text: "I take freelance and contract work, and I'm open to full-time roles. Email is the best way to reach me.",
 };
+
+export interface EditLayerData {
+  id: string;
+  name: string;
+  handle: string;
+  href: string;
+  kind: string;
+  text: string;
+  color: string;
+  start: number;
+  end: number;
+  keys: number[];
+  look: "clip" | "sketch" | "clay" | "film";
+}
+
+// Video work, shown as layers in an After Effects style timeline.
+export const edits: EditLayerData[] = [
+  {
+    id: "nyelip",
+    name: "Moment Nyelip",
+    handle: "@momentnyelip",
+    href: "https://www.tiktok.com/@momentnyelip",
+    kind: "Clips",
+    text: "My clipping channel. I find the small moments buried in long videos and cut them into short ones that stand on their own. Still early, posting to get consistent.",
+    color: "#e5484d",
+    start: 0,
+    end: 0.25,
+    keys: [0.1, 0.45, 0.8],
+    look: "clip",
+  },
+  {
+    id: "sketsa",
+    name: "Sketsa Logika",
+    handle: "@sketsalogika",
+    href: "https://www.tiktok.com/@sketsalogika",
+    kind: "2D and 3D animation",
+    text: "Short animated stories that mix 2D drawing with 3D, starring a character called Logi. Ben, my cat, is credited as research partner.",
+    color: "#e2b93b",
+    start: 0.25,
+    end: 0.5,
+    keys: [0.05, 0.3, 0.62, 0.9],
+    look: "sketch",
+  },
+  {
+    id: "sengaja",
+    name: "Emang Sengaja",
+    handle: "@emangsengaja.animation",
+    href: "https://www.tiktok.com/@emangsengaja.animation",
+    kind: "3D clay animation",
+    text: "Clay-style 3D animation I make with my partner. Every episode picks an everyday object and explains why it's made the way it is.",
+    color: "#4cc2c4",
+    start: 0.5,
+    end: 0.75,
+    keys: [0.15, 0.5, 0.85],
+    look: "clay",
+  },
+  {
+    id: "mellogang-vfx",
+    name: "Mellogang Visuals",
+    handle: "mellogang.wyna.dev",
+    href: "https://mellogang.wyna.dev/",
+    kind: "VFX edits",
+    text: "Some of the VFX work inside the studio's wedding, event and brand films around Bali. The site and the ordering system are mine as well.",
+    color: "#9a7cf0",
+    start: 0.75,
+    end: 1,
+    keys: [0.2, 0.55, 0.75],
+    look: "film",
+  },
+];

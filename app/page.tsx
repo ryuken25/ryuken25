@@ -1,6 +1,7 @@
 import {
   about,
   contact,
+  edits,
   credentials,
   experience,
   intro,
@@ -16,6 +17,8 @@ import LocalTime from "@/components/LocalTime";
 import HoverPreview from "@/components/HoverPreview";
 import Reveal from "@/components/Reveal";
 import CopyEmail from "@/components/CopyEmail";
+import World from "@/components/World";
+import EditTimeline from "@/components/EditTimeline";
 
 function hostOf(url: string) {
   return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -135,9 +138,10 @@ function Featured({ p, i }: { p: Project; i: number }) {
 }
 
 export default function Home() {
-  const liveCount = projects.filter((p) => p.status === "live" || p.status === "client").length;
+  const liveCount = projects.filter((p) => ["live", "client", "current"].includes(p.status)).length;
   const featured = projects.filter((p) => p.featured);
-  const rest = projects.filter((p) => !p.featured);
+  const current = projects.filter((p) => p.current);
+  const rest = projects.filter((p) => !p.featured && !p.current);
 
   return (
     <>
@@ -150,8 +154,9 @@ export default function Home() {
           wyna.dev
         </a>
         <nav aria-label="Sections">
+          <a href="#island">Island</a>
           <a href="#work">Work</a>
-          <a href="#experience">Experience</a>
+          <a href="#edits">Edits</a>
           <a href="#about">About</a>
           <a href="#contact">Contact</a>
         </nav>
@@ -211,6 +216,50 @@ export default function Home() {
           </figure>
         </section>
 
+        <section id="island" className="island-sec wrap" aria-labelledby="island-h">
+          <div className="section-head">
+            <h2 id="island-h">A small island</h2>
+            <p className="section-note">Everything I'm making, on one floating rock above Tabanan.</p>
+          </div>
+          <World />
+        </section>
+
+        <section id="now" className="section wrap" aria-labelledby="now-h">
+          <div className="section-head">
+            <h2 id="now-h">Right now</h2>
+            <p className="section-note">What I'm building at the moment.</p>
+          </div>
+          <div className="currents">
+            {current.map((p) => (
+              <article className="current" key={p.slug} data-reveal>
+                <a className="feat-shot" href={p.live} target="_blank" rel="noopener noreferrer" tabIndex={-1}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.shot} alt={`Screenshot of ${p.name}`} width={1280} height={800} loading="lazy" />
+                </a>
+                <p className="feat-num">
+                  <span className={`p-status s-${p.status}`}>{statusLabel[p.status]}</span>
+                </p>
+                <h3>{p.name}</h3>
+                <p className="feat-line">{p.line}</p>
+                {p.notes.map((n) => (
+                  <p className="feat-note" key={n}>
+                    {n}
+                  </p>
+                ))}
+                <p className="feat-stack">{p.stack.join(" / ")}</p>
+                {p.live && (
+                  <p className="p-links">
+                    <a href={p.live} target="_blank" rel="noopener noreferrer">
+                      {hostOf(p.live)}
+                      <Arrow />
+                    </a>
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+
         <section id="work" className="section wrap" aria-labelledby="work-h">
           <div className="section-head">
             <h2 id="work-h">Selected work</h2>
@@ -230,12 +279,25 @@ export default function Home() {
               <p className="section-note">Open a row for the details.</p>
             </div>
             <HoverPreview>
-              <ol className="projects" start={featured.length + 1}>
+              <ol className="projects">
                 {rest.map((p, i) => (
                   <ProjectRow key={p.slug} p={p} i={i + featured.length} />
                 ))}
               </ol>
             </HoverPreview>
+          </div>
+        </section>
+
+        <section id="edits" className="section wrap" aria-labelledby="edits-h">
+          <div className="section-head">
+            <h2 id="edits-h">Edits</h2>
+            <p className="section-note">Video is the other half. Click a layer, or drag the playhead.</p>
+          </div>
+          <p className="edits-intro" data-reveal>
+            Besides code I edit video: three TikTok channels I'm growing, and some of the VFX for Mellogang Visuals.
+          </p>
+          <div data-reveal>
+            <EditTimeline layers={edits} />
           </div>
         </section>
 
