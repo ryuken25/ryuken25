@@ -2244,9 +2244,9 @@ html.journey-on {
 .j-cue-label {
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: #191815;
+  white-space: nowrap;
   padding: 5px 10px 5px calc(10px + 0.16em);
   border-radius: 999px;
   background: rgba(242, 238, 228, 0.82);
@@ -3125,5 +3125,17 @@ html:not(.journey-on) .j-loop {
 @media (max-width: 759px) {
   .j-now {
     grid-template-columns: 96px 1fr;
+  }
+}
+
+.j-cue-touch {
+  display: none;
+}
+@media (hover: none) {
+  .j-cue-mouse {
+    display: none;
+  }
+  .j-cue-touch {
+    display: inline;
   }
 }

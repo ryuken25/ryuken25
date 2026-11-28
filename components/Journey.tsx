@@ -400,7 +400,10 @@ export default function Journey() {
       </div>
       {mode === "loading" && <p className="j-loading">Loading the worlds</p>}
       <div className="j-hint" ref={hint} aria-hidden="true">
-        <span className="j-cue-label">Scroll</span>
+        <span className="j-cue-label">
+          <span className="j-cue-mouse">Click any of these objects, or scroll</span>
+          <span className="j-cue-touch">Tap any of these objects, or scroll</span>
+        </span>
         <span className="j-cue-line" />
       </div>
 
