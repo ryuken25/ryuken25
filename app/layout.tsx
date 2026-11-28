@@ -1,66 +1,46 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Newsreader, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { site, SITE_URL } from "@/data/content";
 
-// Display face for headings + brand.
-const display = Space_Grotesk({
+const display = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
   variable: "--font-display",
   display: "swap",
 });
 
-// Clean body face.
-const body = IBM_Plex_Sans({
+const serif = Newsreader({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-body",
+  style: ["normal", "italic"],
+  variable: "--font-serif",
   display: "swap",
 });
 
-// Monospace for tags, labels, and the terminal log.
-const mono = JetBrains_Mono({
+const mono = IBM_Plex_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
+  weight: ["400", "500"],
   variable: "--font-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Winayagatar — AI Full-Stack & Automation Developer",
+  title: site.metaTitle,
   description: site.metaDescription,
-  applicationName: "Winayagatar — Portfolio",
-  authors: [{ name: site.fullName }],
-  keywords: [
-    "Full-Stack Developer",
-    "Automation Engineer",
-    "AI Developer",
-    "Next.js",
-    "TypeScript",
-    "Python",
-    "Malaysia",
-  ],
+  applicationName: "wyna.dev",
+  authors: [{ name: site.fullName, url: SITE_URL }],
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: SITE_URL,
-    siteName: "Winayagatar",
-    title: "Winayagatar — AI Full-Stack & Automation Developer",
+    siteName: "wyna.dev",
+    title: site.metaTitle,
     description: site.metaDescription,
-    images: [
-      {
-        url: "/og.png",
-        width: 1200,
-        height: 630,
-        alt: "Winayagatar — AI Full-Stack & Automation Developer",
-      },
-    ],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: site.metaTitle }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Winayagatar — AI Full-Stack & Automation Developer",
+    title: site.metaTitle,
     description: site.metaDescription,
     images: ["/og.png"],
   },
@@ -68,18 +48,27 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07090f",
   width: "device-width",
   initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f2eee4" },
+    { media: "(prefers-color-scheme: dark)", color: "#141311" },
+  ],
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+// Runs before paint so a saved theme never flashes the wrong colors.
+const themeScript = `try{var t=localStorage.getItem("wyna-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    <html
+      lang="en"
+      className={`${display.variable} ${serif.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>{children}</body>
     </html>
   );
