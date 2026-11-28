@@ -195,7 +195,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
       out.look.copy(b.look);
       if (isPhone()) {
         // step back on narrow screens so the whole scene fits
-        vD.subVectors(out.pos, out.look).multiplyScalar(idx === 0 ? 0.5 : 0.38);
+        vD.subVectors(out.pos, out.look).multiplyScalar(idx === 0 ? 0.08 : 0.38);
         out.pos.add(vD);
       }
       // a slow drift while you read

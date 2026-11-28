@@ -3,6 +3,7 @@
 // moves the camera from island to island.
 
 import {
+  AdditiveBlending,
   BoxGeometry,
   CatmullRomCurve3,
   ConeGeometry,
@@ -296,38 +297,74 @@ export function buildStory(kit: Kit, reduced: boolean, light: boolean): WorldPar
     void i;
   });
 
-  // a string of paper lanterns between the islands
-  const lanterns: Mesh[] = [];
-  const glowMat = kit.glow(0xffcf7a);
-  const lanternGeo = new SphereGeometry(0.16, 10, 8);
-  const glowGeo = new SphereGeometry(0.3, 10, 8);
-  const lanternMat = kit.mat(0xf6e7c8);
+  // paper lanterns strung between posts planted on each island
+  const lanterns: Group[] = [];
+  const lanternGlow = new MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false });
+  const bodyGeo = new CylinderGeometry(0.13, 0.13, 0.26, 12);
+  const capGeo = new CylinderGeometry(0.08, 0.1, 0.04, 10);
+  const ribGeo = new TorusGeometry(0.132, 0.007, 4, 18);
+  const glowGeo = new SphereGeometry(0.24, 12, 10);
+  const strGeo = new CylinderGeometry(0.006, 0.006, 0.18, 3);
+  const postAt = (i: number, side: number) => isletAt(i).add(new Vector3(side * 1.75, 0, -1.55));
+  const POST_H = 2.3;
+  const makePost = (at: Vector3) => {
+    const post = new Group();
+    const pole = kit.outlined(new CylinderGeometry(0.045, 0.06, POST_H, 8), kit.mat(C.woodDark));
+    pole.position.y = 0.35 + POST_H / 2;
+    post.add(pole);
+    const foot = kit.outlined(new CylinderGeometry(0.12, 0.15, 0.12, 8), kit.mat(C.rockDeep));
+    foot.position.y = 0.41;
+    post.add(foot);
+    const arm = kit.outlined(new BoxGeometry(0.42, 0.05, 0.05), kit.mat(C.woodDark));
+    arm.position.y = 0.35 + POST_H - 0.12;
+    post.add(arm);
+    const knob = new Mesh(new SphereGeometry(0.06, 8, 6), kit.mat(C.roof));
+    knob.position.y = 0.35 + POST_H + 0.02;
+    post.add(knob);
+    post.position.copy(at);
+    spin.add(post);
+  };
+  const makeLantern = (p: Vector3) => {
+    const l = new Group();
+    const str = new Mesh(strGeo, kit.mat(C.ink));
+    str.position.y = 0.09;
+    l.add(str);
+    const body = kit.outlined(bodyGeo, kit.mat(0xf6e7c8));
+    body.position.y = -0.13;
+    l.add(body);
+    for (const y of [-0.04, -0.13, -0.22]) {
+      const rib = new Mesh(ribGeo, kit.mat(C.roof));
+      rib.rotation.x = Math.PI / 2;
+      rib.position.y = y;
+      l.add(rib);
+    }
+    for (const y of [0.0, -0.26]) {
+      const c = new Mesh(capGeo, kit.mat(C.black));
+      c.position.y = y;
+      l.add(c);
+    }
+    const g = new Mesh(glowGeo, lanternGlow);
+    g.position.y = -0.13;
+    l.add(g);
+    l.position.copy(p).add(new Vector3(0, -0.18, 0));
+    l.userData.ph = rand() * 6;
+    spin.add(l);
+    lanterns.push(l);
+  };
+  for (let i = 0; i < YEARS.length; i++) {
+    if (i > 0) makePost(postAt(i, -1));
+    if (i < YEARS.length - 1) makePost(postAt(i, 1));
+  }
   for (let i = 0; i < YEARS.length - 1; i++) {
-    const a = isletAt(i).add(new Vector3(1.8, 2.2, -1.6));
-    const b = isletAt(i + 1).add(new Vector3(-1.8, 2.2, -1.6));
+    const top = new Vector3(0, 0.35 + POST_H - 0.12, 0);
+    const a = postAt(i, 1).add(top);
+    const b = postAt(i + 1, -1).add(top);
     const mid = a.clone().lerp(b, 0.5);
-    mid.y -= 0.9;
+    mid.y -= 0.75;
     const curve = new CatmullRomCurve3([a, mid, b]);
-    const rope = new Mesh(new TubeGeometry(curve, 16, 0.015, 4), kit.mat(C.ink));
-    spin.add(rope);
-    for (const end of [a, b]) {
-      const pole = kit.outlined(new CylinderGeometry(0.04, 0.05, 2.0, 6), kit.mat(C.woodDark));
-      pole.position.set(end.x, end.y - 1.0 - 0.85, end.z);
-      spin.add(pole);
-    }
+    spin.add(new Mesh(new TubeGeometry(curve, 24, 0.014, 4), kit.mat(C.ink)));
     const n = light ? 3 : 5;
-    for (let k = 1; k <= n; k++) {
-      const p = curve.getPoint(k / (n + 1));
-      const l = new Mesh(lanternGeo, lanternMat);
-      l.position.copy(p).add(new Vector3(0, -0.22, 0));
-      spin.add(l);
-      const gl = new Mesh(glowGeo, glowMat);
-      gl.position.copy(l.position);
-      spin.add(gl);
-      l.userData.base = l.position.y;
-      l.userData.ph = rand() * 6;
-      lanterns.push(l, gl);
-    }
+    for (let k = 1; k <= n; k++) makeLantern(curve.getPoint(k / (n + 1)));
   }
 
   let active = -1;
@@ -339,18 +376,16 @@ export function buildStory(kit: Kit, reduced: boolean, light: boolean): WorldPar
     },
     update(t, dt, night, near) {
       if (!near) return;
-      islets.forEach((g, i) => {
-        const target = i === active ? 0.25 : 0;
-        g.userData.lift = (g.userData.lift ?? 0) + (target - (g.userData.lift ?? 0)) * Math.min(1, dt * 4);
-        g.position.y = isletAt(i).y + g.userData.lift + (reduced ? 0 : Math.sin(t * 0.7 + i) * 0.08);
-      });
+      lanternGlow.opacity = night * 0.3;
+      void active;
+      void dt;
       if (reduced) return;
       rec.color.setHex(Math.sin(t * 5) > 0 ? 0xff3b30 : 0x5a1a17);
       bots2023.forEach((b) => (b.position.y = Math.abs(Math.sin(t * 6 + b.userData.ph)) * 0.08));
       cap.rotation.y = t * 0.6;
       cap.position.y = 0.43 + Math.sin(t * 1.5) * 0.04;
       ben.rotation.y = Math.sin(t * 0.5) * 0.3;
-      lanterns.forEach((l, i) => (l.position.y = (l.userData.base ?? lanterns[i - 1].userData.base) + Math.sin(t * 1.2 + (l.userData.ph ?? lanterns[i - 1].userData.ph)) * 0.05));
+      lanterns.forEach((l) => (l.rotation.z = Math.sin(t * 1.3 + l.userData.ph) * 0.08));
       trees.forEach((tr) => (tr.rotation.z = Math.sin(t * 1.1 + tr.userData.phase) * 0.025));
       void night;
     },

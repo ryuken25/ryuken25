@@ -181,6 +181,7 @@ export default function Journey() {
     setStop(shown);
     if (bar.current) bar.current.style.transform = `scaleX(${pos / N})`;
     // panels fade with the camera
+    let cueOn = false;
     panels.current.forEach((el, k) => {
       if (!el) return;
       let o = 0;
@@ -191,12 +192,27 @@ export default function Journey() {
       } else if (k === (i + 1) % N) {
         o = Math.min(1, Math.max(0, (frac - 0.985) / 0.015));
       }
+      // one beat at a time: the dwell part of the section is split between them
+      const beats = el.querySelectorAll<HTMLElement>(".j-beat");
+      if (beats.length) {
+        const kk = k === i ? Math.min(1, frac / st.dwell) : 0;
+        const b = Math.min(beats.length - 1, Math.floor(kk * beats.length));
+        beats.forEach((x, n) => x.classList.toggle("on", n === b));
+        const real = Array.from(beats).filter((x) => !x.dataset.empty).length;
+        const shown = Array.from(beats).slice(0, b + 1).filter((x) => !x.dataset.empty).length;
+        const step = el.querySelector(".j-step");
+        if (step) step.textContent = real > 1 && shown ? `${shown}/${real}` : "";
+        if (beats[b].dataset.empty) {
+          if (k === i) cueOn = true;
+          o = 0;
+        }
+      }
       el.style.opacity = String(o);
       el.style.visibility = o > 0.01 ? "visible" : "hidden";
       el.style.transform = `translateY(${(1 - o) * 14}px)`;
       el.classList.toggle("on", o > 0.5);
     });
-    if (hint.current) hint.current.style.opacity = i === 0 && frac < 0.3 ? "1" : "0";
+    if (hint.current) hint.current.style.opacity = cueOn ? "1" : "0";
     // experience: scroll drives the year
     const ey = i < EXP ? YEAR_MIN : i > EXP ? YEAR_MAX : storyYear(frac);
     setYear(ey);
@@ -332,12 +348,14 @@ export default function Journey() {
   const editLayer = edits.find((e) => e.id === editActive) ?? edits[0];
   const gallery = projects.filter((p) => !p.current);
   const current = projects.filter((p) => p.current);
-  const liveCount = projects.filter((p) => ["live", "client", "current"].includes(p.status)).length;
 
   const panel = (id: StopId, k: number, kicker: string, children: React.ReactNode, tl?: React.ReactNode) => (
     <div className={`j-panel${tl ? " j-wide" : ""}`} ref={(el) => void (panels.current[k] = el)} data-stop={id}>
       <div className="j-info">
-        <p className="j-kicker">{kicker}</p>
+        <p className="j-kicker">
+          {kicker}
+          <span className="j-step" aria-hidden="true" />
+        </p>
         {children}
       </div>
       {tl}
@@ -345,7 +363,7 @@ export default function Journey() {
   );
 
   return (
-    <div className={`jr mode-${mode}`}>
+    <div className={`jr mode-${mode}${sel ? " has-card" : ""}`}>
       <a className="skip" href="#code">
         Skip to work
       </a>
@@ -382,9 +400,8 @@ export default function Journey() {
       </div>
       {mode === "loading" && <p className="j-loading">Loading the worlds</p>}
       <div className="j-hint" ref={hint} aria-hidden="true">
-        <span>Scroll to fly</span>
-        <span>Drag to turn</span>
-        <span>Click anything</span>
+        <span className="j-cue-label">Scroll</span>
+        <span className="j-cue-line" />
       </div>
 
       <main className="j-route" id="top">
@@ -395,22 +412,23 @@ export default function Journey() {
             0,
             `01 Island · ${site.place}`,
             <>
-              <h1 className="j-name">{site.name}</h1>
-              <p className="j-role">{site.role}</p>
-              {intro.map((p) => (
-                <p key={p} className="j-lede">
-                  {p}
-                </p>
-              ))}
-              <p className="j-small">
-                This site is four small worlds. Scroll and the camera flies from one to the next, from morning on the island to night in Experience. Everything on the island opens something.
-              </p>
-              <div className="j-chips">
-                {worldSpots.map((s) => (
-                  <button key={s.id} type="button" onClick={() => pickFromPanel(s.id)}>
-                    {s.object.replace(/^The /, "")}
-                  </button>
+              <div className="j-beat" data-empty="1" />
+              <div className="j-beat">
+                <h1 className="j-name">
+                  <span className="j-hi">Hi, I&apos;m</span> {site.name}
+                </h1>
+                <p className="j-role">{site.role}</p>
+              </div>
+              <div className="j-beat">
+                {intro.map((p) => (
+                  <p key={p} className="j-lede">
+                    {p}
+                  </p>
                 ))}
+              </div>
+              <div className="j-beat">
+                <p className="j-lede">Everything on this island is something I made. Tap an object to open it.</p>
+                <p className="j-small">Keep scrolling and the camera flies on to the next world.</p>
               </div>
             </>
           )}
@@ -423,11 +441,13 @@ export default function Journey() {
             1,
             "01 Island · Right now",
             <>
-              <h2>What I&apos;m building now</h2>
-              <p className="j-lede">{now}</p>
-              <ul className="j-now">
-                {current.map((p) => (
-                  <li key={p.slug}>
+              <div className="j-beat">
+                <h2>What I&apos;m building now</h2>
+                <p className="j-lede">{now}</p>
+              </div>
+              {current.map((p) => (
+                <div className="j-beat" key={p.slug}>
+                  <div className="j-now">
                     <button type="button" className="j-now-shot" onClick={() => pickFromPanel(p.slug)} aria-label={`Show ${p.name} on the island`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={p.shot} alt="" width={1280} height={800} loading="lazy" />
@@ -442,9 +462,9 @@ export default function Journey() {
                         </a>
                       )}
                     </div>
-                  </li>
-                ))}
-              </ul>
+                  </div>
+                </div>
+              ))}
             </>
           )}
         </section>
@@ -456,10 +476,14 @@ export default function Journey() {
             2,
             "02 Works · Code",
             <>
-              <h2>Apps I built</h2>
-              <p className="j-small">
-                {liveCount} of them are running in production. Each frame in the gallery is one project. Click a frame or a row.
-              </p>
+              <div className="j-beat">
+                <h2>Apps I built</h2>
+                <p className="j-lede">
+                  {gallery.length} projects, one per frame in the gallery. The ones marked Live are running in production right now.
+                </p>
+              </div>
+              <div className="j-beat">
+              <p className="j-small">Tap a frame, or pick one here.</p>
               <ol className="j-list">
                 {gallery.map((p) => (
                   <li key={p.slug}>
@@ -471,6 +495,7 @@ export default function Journey() {
                   </li>
                 ))}
               </ol>
+              </div>
             </>
           )}
         </section>
@@ -567,6 +592,7 @@ export default function Journey() {
             5,
             "04 Contact",
             <>
+              <div className="j-beat">
               <h2>{contact.heading}</h2>
               <p className="j-lede">{contact.text}</p>
               <div className="mail-row">
@@ -575,6 +601,8 @@ export default function Journey() {
                 </a>
                 <CopyEmail email={site.email} />
               </div>
+              </div>
+              <div className="j-beat">
               <ul className="j-links">
                 {contactLinks.map(({ id, label, handle, href, Icon, tone }) => (
                   <li key={id}>
@@ -595,6 +623,7 @@ export default function Journey() {
                 Based in {site.place}
                 <LocalTime timeZone={site.timeZone} />
               </p>
+              </div>
             </>
           )}
         </section>

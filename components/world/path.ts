@@ -14,12 +14,12 @@ export interface Stop {
 }
 
 export const STOPS: Stop[] = [
-  { id: "island", world: 0, dwell: 0.5, phase: 0.08, vh: 1.7, frame: [0.26, 0.02], mframe: [0, 0.3] },
-  { id: "now", world: 0, dwell: 0.55, phase: 0.27, vh: 1.9, frame: [0.28, 0.04], mframe: [0, 0.42] },
-  { id: "code", world: 1, dwell: 0.6, phase: 0.42, vh: 2.2, frame: [0.27, 0.04], mframe: [0, 0.42] },
+  { id: "island", world: 0, dwell: 0.7, phase: 0.08, vh: 3, frame: [0.12, 0.02], mframe: [0, 0.1] },
+  { id: "now", world: 0, dwell: 0.7, phase: 0.27, vh: 2.8, frame: [0.28, 0.04], mframe: [0, 0.42] },
+  { id: "code", world: 1, dwell: 0.7, phase: 0.42, vh: 2.6, frame: [0.27, 0.04], mframe: [0, 0.42] },
   { id: "edits", world: 1, dwell: 0.6, phase: 0.55, vh: 2.2, frame: [0.3, 0.3], mframe: [0, 0.5] },
   { id: "experience", world: 2, dwell: 0.86, phase: 0.8, vh: 6, frame: [0.28, 0.3], mframe: [0, 0.48] },
-  { id: "contact", world: 3, dwell: 0.55, phase: 0.95, vh: 2.2, frame: [0.3, 0.04], mframe: [0, 0.42] },
+  { id: "contact", world: 3, dwell: 0.7, phase: 0.95, vh: 2.6, frame: [0.3, 0.04], mframe: [0, 0.42] },
 ];
 export const LOOP_PHASE = 1.08;
 

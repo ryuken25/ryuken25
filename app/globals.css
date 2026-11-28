@@ -2236,15 +2236,52 @@ html.journey-on {
   pointer-events: none;
   transition: opacity 0.4s;
 }
-.j-hint span {
+.journey-on .j-hint {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.j-cue-label {
   font-family: var(--font-mono);
   font-size: 12px;
-  padding: 6px 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #191815;
+  padding: 5px 10px 5px calc(10px + 0.16em);
   border-radius: 999px;
-  background: rgba(25, 24, 21, 0.78);
-  color: #f2eee4;
-  white-space: nowrap;
+  background: rgba(242, 238, 228, 0.82);
 }
+.j-cue-line {
+  position: relative;
+  width: 1.5px;
+  height: 38px;
+  overflow: hidden;
+  background: rgba(25, 24, 21, 0.18);
+}
+.j-cue-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 40%;
+  background: #191815;
+  animation: jcue 1.8s ease-in-out infinite;
+}
+@keyframes jcue {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(260%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .j-cue-line::after {
+    animation: none;
+  }
+}
+
 
 /* sections and panels */
 .j-route {
@@ -3032,15 +3069,8 @@ html:not(.journey-on) .j-loop {
   .j-card h3 {
     font-size: 23px;
   }
-  .j-hint span:nth-child(2) {
-    display: none;
-  }
   .j-links {
     grid-template-columns: 1fr;
-  }
-  .journey-on .j-hint {
-    bottom: auto;
-    top: calc(var(--jh) + 12px);
   }
 }
 @media (max-width: 400px) {
@@ -3049,5 +3079,51 @@ html:not(.journey-on) .j-loop {
   }
   .jh nav {
     margin: 0 auto 0 0;
+  }
+}
+
+/* panels explain one thing at a time */
+.journey-on .j-beat {
+  display: none;
+}
+.journey-on .j-beat.on {
+  display: block;
+  animation: jbeat 0.45s ease-out;
+}
+@keyframes jbeat {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.j-step {
+  float: right;
+  color: var(--accent);
+}
+.j-hi {
+  display: block;
+  font-size: 0.42em;
+  letter-spacing: -0.01em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.j-beat .j-lede:last-child,
+.j-beat .j-small:last-child {
+  margin-bottom: 0;
+}
+/* one popup at a time: a clicked object hides the scroll panel */
+.has-card .j-panel {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+.j-now {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 759px) {
+  .j-now {
+    grid-template-columns: 96px 1fr;
   }
 }
