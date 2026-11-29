@@ -10,6 +10,7 @@ import ThemeToggle from "./ThemeToggle";
 import LocalTime from "./LocalTime";
 import CopyEmail from "./CopyEmail";
 import ClassicPage from "./ClassicPage";
+import { Logo } from "./Logo";
 import { ArrowIcon, GitHubIcon, InstagramIcon, MailIcon, ResumeIcon, TikTokIcon } from "./BrandIcons";
 
 type Mode = "boot" | "loading" | "ready" | "classic";
@@ -369,7 +370,7 @@ export default function Journey() {
       </a>
       <header className="jh">
         <button type="button" className="brand" onClick={() => go(0)} aria-label="wyna.dev, back to the island">
-          wyna.dev
+          <Logo />
         </button>
         <nav aria-label="Worlds">
           {WORLDS.map((w, i) => (

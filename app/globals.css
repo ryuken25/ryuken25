@@ -171,6 +171,32 @@ a:hover .arrow {
   font-weight: 500;
   text-decoration: none;
   margin-right: auto;
+  color: var(--ink);
+}
+
+/* logo: ink follows currentColor, keyframes follow the accent */
+.logo {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.42em;
+  height: 1.25em;
+  line-height: 0;
+}
+.logo svg {
+  display: block;
+  height: 100%;
+  width: auto;
+  overflow: visible;
+}
+.logo-mark {
+  height: 1.06em !important;
+  margin-bottom: 0.06em;
+}
+.logo-word path {
+  fill: currentColor;
+}
+.logo .lg-acc {
+  fill: var(--accent);
 }
 
 .top nav {
@@ -3074,7 +3100,7 @@ html:not(.journey-on) .j-loop {
   }
 }
 @media (max-width: 400px) {
-  .jh .brand {
+  .jh .brand .logo-word {
     display: none;
   }
   .jh nav {

@@ -18,6 +18,7 @@ import HoverPreview from "@/components/HoverPreview";
 import Reveal from "@/components/Reveal";
 import CopyEmail from "@/components/CopyEmail";
 import EditTimeline from "@/components/EditTimeline";
+import { Logo } from "./Logo";
 
 function hostOf(url: string) {
   return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -150,7 +151,7 @@ export default function ClassicPage() {
 
       <header className="top wrap">
         <a className="brand" href="#top" aria-label="wyna.dev, back to top">
-          wyna.dev
+          <Logo />
         </a>
         <nav aria-label="Sections">
                     <a href="#work">Work</a>
