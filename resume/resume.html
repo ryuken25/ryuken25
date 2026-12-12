@@ -27,7 +27,7 @@
   .b1 { width: 70mm; height: 70mm; border-radius: 50%; background: var(--tint); left: -34mm; bottom: -34mm; }
   .b2 { width: 34mm; height: 34mm; border-radius: 50%; border: 1.2mm solid var(--sky); left: 22mm; bottom: -20mm; }
   .b3 { width: 110mm; height: 110mm; border-radius: 50%; border: 1mm solid #f1f5fb; right: -55mm; top: 120mm; }
-  .b4 { right: 10mm; bottom: 9mm; width: 24mm; height: 12mm; background-image: radial-gradient(circle, var(--sky) 0.45mm, transparent 0.5mm); background-size: 3mm 3mm; }
+  .b4 { right: 8mm; bottom: 5mm; width: 21mm; height: 9mm; background-image: radial-gradient(circle, var(--sky) 0.45mm, transparent 0.5mm); background-size: 3mm 3mm; }
 
   .content { position: relative; padding: 0 14mm; }
 
@@ -41,7 +41,7 @@
   .site { position: absolute; right: 0; top: 8mm; display: block; line-height: 0; }
   .logo { width: 40mm; height: auto; display: block; }
 
-  section { margin-top: 15px; }
+  section { margin-top: 14px; }
   header + section { margin-top: 17px; }
   h2 { display: flex; align-items: center; gap: 9px; font-size: 9pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--navy); margin-bottom: 7px; }
   h2::before { content: ""; width: 9px; height: 9px; border-radius: 2px; background: var(--navy3); transform: rotate(45deg); }
@@ -67,6 +67,7 @@
   .proj b { font-size: 10.3pt; color: var(--navy); }
   .proj p { font-size: 9.6pt; color: #263041; line-height: 1.4; margin-top: 1px; }
   .proj .stack { float: right; font-size: 8.6pt; color: var(--mute); margin-top: 2px; }
+  .proj .url { font-size: 8.6pt; font-weight: 600; color: var(--navy3); margin-left: 5px; }
   .more-line { font-size: 9.5pt; color: var(--mute); margin-top: 6px; text-align: right; }
   .more-line a { color: var(--navy); font-weight: 700; }
   .edu li { margin-bottom: 4px; font-size: 9.7pt; white-space: nowrap; }
@@ -132,12 +133,13 @@
   <section>
     <h2>Projects</h2>
     <div class="grid2">
-      <div class="proj"><span class="stack">React, Supabase</span><b>Kenshi Kaigo</b><p>Exam prep for Japan's caregiver test, with Indonesian support.</p></div>
-      <div class="proj"><span class="stack">Next.js, Postgres</span><b>QuestPay</b><p>Checkout for Web3 creators, from order to payment to payout.</p></div>
+      <div class="proj"><span class="stack">React, Postgres</span><b>Kenshi Kaigo</b> <a class="url" href="https://kaigo.wyna.dev">kaigo.wyna.dev</a><p>Japan caregiver exam prep, in Indonesian.</p></div>
+      <div class="proj"><span class="stack">JS, Postgres</span><b>Menaut</b> <a class="url" href="https://menaut.link">menaut.link</a><p>Digital invitations with one link per guest.</p></div>
+      <div class="proj"><b>Warkop Mangsiko</b> <a class="url" href="https://warkopmangsiko.com">warkopmangsiko.com</a><p>Cafe site with table booking and admin panel.</p></div>
+      <div class="proj"><span class="stack">Next.js, Postgres</span><b>QuestPay</b><p>Web3 checkout, from order to payment to payout.</p></div>
       <div class="proj"><b>Zano OCR</b><p>Turns photos of documents into text you can use.</p></div>
-      <div class="proj"><span class="stack">FastAPI, Whisper. In progress</span><b>Kenshi Chord</b><p>Turns a song into a chord chart.</p></div>
+      <div class="proj"><span class="stack">FastAPI, Whisper</span><b>Kenshi Chord</b><p>Turns a song into a chord chart. In progress.</p></div>
     </div>
-    <div class="more-line">More at <a href="https://wyna.dev">wyna.dev</a></div>
   </section>
 
   <section>
