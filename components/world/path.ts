@@ -47,3 +47,22 @@ export function storyFrac(year: number) {
 }
 
 export const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+// Continuous island index for a year. The camera holds on each island and
+// flies to the next one just before its year starts, so the island you see
+// always matches the year card. Shared by the 3D camera and the HTML panel.
+export function yearIndex(year: number) {
+  const y = Math.min(YEARS[YEARS.length - 1], Math.max(YEARS[0], year));
+  let i = 0;
+  while (i < YEARS.length - 2 && y >= YEARS[i + 1]) i++;
+  const gap = YEARS[i + 1] - YEARS[i];
+  const arrive = YEARS[i + 1] - 0.08;
+  const fly = Math.min(1.1, gap * 0.55);
+  const k = Math.min(1, Math.max(0, (y - (arrive - fly)) / fly));
+  return i + k * k * (3 - 2 * k);
+}
+
+// Year shown in the panel: the island the camera is closest to.
+export function activeYearOf(year: number) {
+  return YEARS[Math.min(YEARS.length - 1, Math.round(yearIndex(year)))];
+}

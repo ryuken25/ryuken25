@@ -21,22 +21,12 @@ import { C, Kit } from "./kit";
 import { logiSketch } from "./home";
 import type { Pose, WorldPart } from "./types";
 
-import { YEARS } from "./path";
+import { YEARS, yearIndex } from "./path";
+export { yearIndex };
 
 const SPACING = 7.2;
 export function isletAt(i: number) {
   return new Vector3(i * SPACING, Math.sin(i * 0.8) * 0.9 + i * 0.35, -Math.sin(i * 1.1) * 2.2);
-}
-
-// Continuous island index for a year, with a pause on each island.
-export function yearIndex(year: number) {
-  const y = Math.min(YEARS[YEARS.length - 1], Math.max(YEARS[0], year));
-  let i = 0;
-  while (i < YEARS.length - 2 && y >= YEARS[i + 1]) i++;
-  const f = (y - YEARS[i]) / (YEARS[i + 1] - YEARS[i]);
-  const k = f < 0.35 ? 0 : f > 0.85 ? 1 : (f - 0.35) / 0.5;
-  const s = k * k * (3 - 2 * k);
-  return i + Math.min(1, s);
 }
 
 export function storyPose(origin: Vector3, year: number, mobile: boolean): Pose {

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { contact, edits, intro, now, projects, site, statusLabel } from "@/data/content";
 import { cardFor, labelFor, tiktoks, worldSpots, yearCards, type Card } from "@/data/world";
-import { STOPS, WORLDS, YEARS, YEAR_MAX, YEAR_MIN, ease, storyFrac, storyYear, type StopId } from "./world/path";
+import { STOPS, WORLDS, YEARS, YEAR_MAX, YEAR_MIN, activeYearOf, ease, storyFrac, storyYear, type StopId } from "./world/path";
 import type { JourneyApi } from "./world/engine";
 import Timeline, { type TLayer } from "./Timeline";
 import ThemeToggle from "./ThemeToggle";
@@ -52,11 +52,7 @@ function timecode(p: number) {
   return `0:00:${String(s).padStart(2, "0")}:${String(f).padStart(2, "0")}`;
 }
 
-function yearOf(year: number) {
-  let y: number = YEARS[0];
-  for (const v of YEARS) if (year >= v - 0.25) y = v;
-  return y;
-}
+const yearOf = activeYearOf;
 
 const contactLinks = [
   { id: "github", label: "GitHub", handle: site.githubHandle, href: site.github, Icon: GitHubIcon, tone: "#191815" },

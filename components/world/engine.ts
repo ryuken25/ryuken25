@@ -189,6 +189,12 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
       const sp = storyPose(ORIGINS[2], storyYear(k * st.dwell), isPhone());
       out.pos.copy(sp.pos);
       out.look.copy(sp.look);
+      // dragging here orbits the camera around the island you are on, instead
+      // of swinging the whole chain of islands around the first one
+      if (orbit) {
+        vD.subVectors(out.pos, out.look).applyAxisAngle(up, orbit);
+        out.pos.copy(out.look).add(vD);
+      }
     } else {
       const b = basePoses[idx];
       out.pos.copy(b.pos);
@@ -253,6 +259,10 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
   const focusPose = tmpPose();
   let firstFrame = true;
   const spinVel = [0, 0, 0, 0];
+  const STORY = 2;
+  const ORBIT_MAX = 0.6;
+  let orbit = 0;
+  let orbitVel = 0;
   let dragging = false;
   const mouse = new Vector2();
   const parallax = new Vector2();
@@ -309,8 +319,13 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
       if (down.moved && mx > my) {
         dragging = true;
         const w = currentWorld();
-        parts[w].spin.rotation.y += dx * 0.006;
-        spinVel[w] = dx * 0.006;
+        if (w === STORY) {
+          orbit = Math.max(-ORBIT_MAX, Math.min(ORBIT_MAX, orbit - dx * 0.005));
+          orbitVel = -dx * 0.005;
+        } else {
+          parts[w].spin.rotation.y += dx * 0.006;
+          spinVel[w] = dx * 0.006;
+        }
         tip.classList.remove("on");
       }
       return;
@@ -380,6 +395,12 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
     if (posCur - posTarget > N / 2) posCur -= N;
     posCur = firstFrame || reduced ? posTarget : posCur + (posTarget - posCur) * (1 - Math.exp(-dt * 5));
 
+    if (!dragging) {
+      orbit = Math.max(-ORBIT_MAX, Math.min(ORBIT_MAX, orbit + orbitVel));
+      orbitVel *= 0.88;
+      // settle back to the framed view after a moment
+      if (Math.abs(orbitVel) < 0.002) orbit += (0 - orbit) * Math.min(1, dt * (focused ? 0.4 : 1.1));
+    }
     routePose(posCur, want);
     const ph = phaseAt(posCur) % 1;
     const s = sky(ph);
