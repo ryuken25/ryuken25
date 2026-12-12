@@ -28,6 +28,7 @@ export const SIGNS: { id: string; label: string; color: string }[] = [
   { id: "c:github", label: "GitHub", color: "#191815" },
   { id: "c:instagram", label: "Instagram", color: "#c13584" },
   { id: "c:tiktok", label: "TikTok", color: "#191815" },
+  { id: "c:fiverr", label: "Fiverr", color: "#1dbf73" },
   { id: "c:resume", label: "Resume", color: "#1f3fb4" },
 ];
 

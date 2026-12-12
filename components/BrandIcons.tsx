@@ -54,3 +54,13 @@ export function ArrowIcon({ size = 11 }: P) {
     </svg>
   );
 }
+
+export function FiverrIcon({ size = 20 }: P) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="currentColor">
+      <circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M13.9 8.1h-1.3c-.7 0-1.1.4-1.1 1.1v.6h3.9v6.9h-1.9v-5.2h-2v5.2H9.6v-5.2H8.4V9.8h1.2v-.6c0-1.8 1.1-2.9 3-2.9h1.3v1.8Z" />
+      <circle cx="14.4" cy="7.6" r="1.1" />
+    </svg>
+  );
+}

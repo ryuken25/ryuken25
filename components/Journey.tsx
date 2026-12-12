@@ -10,7 +10,7 @@ import ThemeToggle from "./ThemeToggle";
 import LocalTime from "./LocalTime";
 import CopyEmail from "./CopyEmail";
 import ClassicPage from "./ClassicPage";
-import { ArrowIcon, GitHubIcon, InstagramIcon, MailIcon, ResumeIcon, TikTokIcon } from "./BrandIcons";
+import { ArrowIcon, FiverrIcon, GitHubIcon, InstagramIcon, MailIcon, ResumeIcon, TikTokIcon } from "./BrandIcons";
 
 type Mode = "boot" | "loading" | "ready" | "classic";
 const N = STOPS.length;
@@ -58,6 +58,7 @@ const contactLinks = [
   { id: "github", label: "GitHub", handle: site.githubHandle, href: site.github, Icon: GitHubIcon, tone: "#191815" },
   { id: "instagram", label: "Instagram", handle: `@${site.instagramHandle}`, href: site.instagram, Icon: InstagramIcon, tone: "#c13584" },
   { id: "tiktok", label: "TikTok", handle: tiktoks[1]?.handle ?? "@sketsalogika", href: tiktoks[1]?.href ?? "https://www.tiktok.com/@sketsalogika", Icon: TikTokIcon, tone: "#191815" },
+  { id: "fiverr", label: "Fiverr", handle: `@${site.fiverrHandle}`, href: site.fiverr, Icon: FiverrIcon, tone: "#1dbf73" },
   { id: "resume", label: "Resume", handle: "One page, PDF", href: site.resume, Icon: ResumeIcon, tone: "#1f3fb4" },
   { id: "email", label: "Email", handle: site.email, href: `mailto:${site.email}`, Icon: MailIcon, tone: "#c4553a" },
 ];
@@ -95,6 +96,7 @@ export default function Journey() {
       "c:github",
       "c:instagram",
       "c:tiktok",
+      "c:fiverr",
       "c:resume",
       "c:email",
     ];

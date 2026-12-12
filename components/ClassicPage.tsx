@@ -376,6 +376,13 @@ export default function ClassicPage() {
               </a>
             </li>
             <li>
+              <span>Fiverr</span>
+              <a href={site.fiverr} target="_blank" rel="noopener noreferrer">
+                {site.fiverrHandle}
+                <Arrow />
+              </a>
+            </li>
+            <li>
               <span>Resume</span>
               <a href={site.resume} target="_blank" rel="noopener noreferrer">
                 One page, PDF
