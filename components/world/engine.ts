@@ -189,12 +189,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
       const sp = storyPose(ORIGINS[2], storyYear(k * st.dwell), isPhone());
       out.pos.copy(sp.pos);
       out.look.copy(sp.look);
-      // dragging here orbits the camera around the island you are on, instead
-      // of swinging the whole chain of islands around the first one
-      if (orbit) {
-        vD.subVectors(out.pos, out.look).applyAxisAngle(up, orbit);
-        out.pos.copy(out.look).add(vD);
-      }
+
     } else {
       const b = basePoses[idx];
       out.pos.copy(b.pos);
@@ -208,6 +203,13 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
       vD.subVectors(out.look, out.pos).normalize();
       vR.crossVectors(vD, up).normalize();
       out.pos.addScaledVector(vR, (k - 0.5) * 1.2);
+    }
+    // Dragging sideways orbits the camera a little around what you are
+    // looking at. Spinning the world itself swung islands that sit away from
+    // the world's centre (works, experience) out of the frame.
+    if (orbit && st.id !== "island") {
+      vD.subVectors(out.pos, out.look).applyAxisAngle(up, orbit);
+      out.pos.copy(out.look).add(vD);
     }
     const f = isPhone() ? st.mframe : st.frame;
     return framePose(out, f[0], f[1]);
@@ -259,7 +261,6 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
   const focusPose = tmpPose();
   let firstFrame = true;
   const spinVel = [0, 0, 0, 0];
-  const STORY = 2;
   const ORBIT_MAX = 0.6;
   let orbit = 0;
   let orbitVel = 0;
@@ -279,6 +280,13 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
   ro.observe(host);
   resize();
 
+  function currentStop() {
+    const N = STOPS.length;
+    const ii = ((Math.floor(posCur) % N) + N) % N;
+    const frac = posCur - Math.floor(posCur);
+    const st = STOPS[ii];
+    return frac > st.dwell + (1 - st.dwell) * 0.5 ? STOPS[(ii + 1) % N].id : st.id;
+  }
   function currentWorld() {
     const N = STOPS.length;
     const i = Math.round(posCur);
@@ -319,7 +327,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
       if (down.moved && mx > my) {
         dragging = true;
         const w = currentWorld();
-        if (w === STORY) {
+        if (currentStop() !== "island") {
           orbit = Math.max(-ORBIT_MAX, Math.min(ORBIT_MAX, orbit - dx * 0.005));
           orbitVel = -dx * 0.005;
         } else {
