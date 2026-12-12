@@ -58,10 +58,10 @@ const contactLinks = [
   { id: "github", label: "GitHub", handle: site.githubHandle, href: site.github, Icon: GitHubIcon, tone: "#191815" },
   { id: "instagram", label: "Instagram", handle: `@${site.instagramHandle}`, href: site.instagram, Icon: InstagramIcon, tone: "#c13584" },
   { id: "tiktok", label: "TikTok", handle: tiktoks[1]?.handle ?? "@sketsalogika", href: tiktoks[1]?.href ?? "https://www.tiktok.com/@sketsalogika", Icon: TikTokIcon, tone: "#191815" },
-  { id: "fiverr", label: "Fiverr", handle: `@${site.fiverrHandle}`, href: site.fiverr, Icon: FiverrIcon, tone: "#1dbf73" },
+  { id: "fiverr", label: "Fiverr", handle: `@${site.fiverrHandle}`, href: `https://www.fiverr.com/${site.fiverrHandle}`, Icon: FiverrIcon, tone: "#1dbf73" },
   { id: "resume", label: "Resume", handle: "One page, PDF", href: site.resume, Icon: ResumeIcon, tone: "#1f3fb4" },
   { id: "email", label: "Email", handle: site.email, href: `mailto:${site.email}`, Icon: MailIcon, tone: "#c4553a" },
-];
+].filter((l) => l.id !== "fiverr" || site.fiverrHandle);
 
 export default function Journey() {
   const [mode, setMode] = useState<Mode>("boot");

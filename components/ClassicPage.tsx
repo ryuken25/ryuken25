@@ -375,13 +375,13 @@ export default function ClassicPage() {
                 <Arrow />
               </a>
             </li>
-            <li>
+            {site.fiverrHandle && <li>
               <span>Fiverr</span>
-              <a href={site.fiverr} target="_blank" rel="noopener noreferrer">
+              <a href={`https://www.fiverr.com/${site.fiverrHandle}`} target="_blank" rel="noopener noreferrer">
                 {site.fiverrHandle}
                 <Arrow />
               </a>
-            </li>
+            </li>}
             <li>
               <span>Resume</span>
               <a href={site.resume} target="_blank" rel="noopener noreferrer">

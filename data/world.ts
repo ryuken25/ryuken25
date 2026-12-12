@@ -192,7 +192,7 @@ export function cardFor(rawId: string): Card | null {
     "c:github": { kind: "GitHub", name: site.githubHandle, text: ["Source code for the public projects."], links: [{ label: `github.com/${site.githubHandle}`, href: site.github }] },
     "c:instagram": { kind: "Instagram", name: `@${site.instagramHandle}`, text: ["My personal account."], links: [{ label: `@${site.instagramHandle}`, href: site.instagram }] },
     "c:tiktok": { kind: "TikTok", name: "Three channels", text: ["Clips, 2D and 3D animation with Logi, and clay animation made with my partner."], links: tiktoks.map((e) => ({ label: e.handle, href: e.href })) },
-    "c:fiverr": { kind: "Fiverr", name: `@${site.fiverrHandle}`, text: ["Order a website or a promo video as a fixed-price gig."], links: [{ label: `fiverr.com/${site.fiverrHandle}`, href: site.fiverr }] },
+    "c:fiverr": { kind: "Fiverr", name: `@${site.fiverrHandle}`, text: ["Order a website or a promo video as a fixed-price gig."], links: [{ label: `fiverr.com/${site.fiverrHandle}`, href: `https://www.fiverr.com/${site.fiverrHandle}` }] },
     "c:resume": { kind: "Resume", name: "One page, PDF", text: ["Experience, projects, education and certificates on one page."], links: [{ label: "Open resume.pdf", href: site.resume }] },
     "c:email": { kind: "Email", name: site.email, text: ["I take freelance and contract work, and I'm open to full-time roles. Email is the fastest way to reach me."], links: [{ label: `Write to ${site.email}`, href: `mailto:${site.email}` }] },
   };

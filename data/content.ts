@@ -15,8 +15,8 @@ export const site = {
   githubHandle: "ryuken25",
   instagram: "https://instagram.com/__winatar",
   instagramHandle: "__winatar",
-  fiverr: "https://www.fiverr.com/FIVERR_HANDLE",
-  fiverrHandle: "FIVERR_HANDLE",
+  // Fiverr username; the Fiverr link stays hidden everywhere while this is empty
+  fiverrHandle: "",
   resume: "/resume.pdf",
   photo: "/arya.jpg",
   photoWebp: "/arya.webp",

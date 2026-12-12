@@ -16,6 +16,7 @@ import {
 } from "three";
 import { C, Kit } from "./kit";
 import type { Pose, WorldPart } from "./types";
+import { site } from "@/data/content";
 
 export function contactPose(origin: Vector3): Pose {
   return {
@@ -30,7 +31,7 @@ export const SIGNS: { id: string; label: string; color: string }[] = [
   { id: "c:tiktok", label: "TikTok", color: "#191815" },
   { id: "c:fiverr", label: "Fiverr", color: "#1dbf73" },
   { id: "c:resume", label: "Resume", color: "#1f3fb4" },
-];
+].filter((s) => s.id !== "c:fiverr" || site.fiverrHandle);
 
 export function buildContact(kit: Kit, reduced: boolean, light: boolean): WorldPart {
   const root = new Group();
