@@ -334,6 +334,43 @@ const draw: { [K in PropKind]?: () => void } = {
       c.restore();
     }
   },
+  card() {
+    poly([-214, 0, -212, -506, 0, -510, 0, 0]);
+    shape("#ffffff", 6, 290);
+    ln(-210, -462, -3, -464);
+    stroke(INK, 5, 291);
+    for (let i = 0; i < 3; i++) {
+      oval(-190 + i * 22, -484, 6);
+      fill([RED, YELLOW, "#3fb27f"][i], 292 + i);
+    }
+    poly([-190, -436, -24, -438, -24, -276, -190, -274]);
+    shape("#bfe0f5", 4, 296);
+    ln(-188, -290, -130, -372, -96, -326, -70, -354, -26, -290);
+    fill("#6fae7a", 297);
+    for (let i = 0; i < 4; i++) {
+      ln(-188, -236 + i * 40, i % 2 ? -80 : -30, -237 + i * 40);
+      stroke(LINE, 9, 298 + i, 0.6);
+    }
+    if (v > 0.05)
+      for (let i = 0; i < 4; i++) {
+        oval(4 - 14 * v, -330 + i * 19, 16 * v, 10);
+        shape("#f6c9a8", 4.5, 303 + i, 0, 0, 0.6);
+      }
+  },
+  gleam() {
+    for (let x = -23; x < 24; x += 46) {
+      oval(x, 19, 13, 14);
+      fill("#2f4459");
+      oval(x, 25, 9, 7);
+      fill("#7fb0d4");
+      oval(x, 19, 6, 8);
+      fill("#151519");
+      oval(x - 4, 13, 5);
+      fill("#ffffff");
+      oval(x + 5, 24, 3);
+      fill("#ffffff");
+    }
+  },
 };
 /** yellow marker writing with an ink edge, readable on any page */
 function mark(seed: number) {
@@ -352,7 +389,7 @@ export function drawProp(ctx: Ctx, p: Prop, x: number, y: number, sign: number, 
   // a hand holds things by the edge, not through the middle
   if (along !== undefined) c.translate(0, -(GRIP[p.k] ?? 0));
   // writing and marks stay the right way round when he is mirrored
-  if (sign < 0 && !/torch|pencil|dust|lines|puff/.test(p.k)) c.scale(-1, 1);
+  if (sign < 0 && !/torch|pencil|dust|lines|puff|card/.test(p.k)) c.scale(-1, 1);
   const s = p.s ?? 1;
   if (s !== 1) c.scale(s, s);
   const r = (p.rot ?? 0) + (along !== undefined && (p.k === "torch" || p.k === "pencil") ? along : 0);

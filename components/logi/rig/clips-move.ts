@@ -407,14 +407,16 @@ const climb: Clip = {
 };
 
 const hangPose = (o: Pose, f: number) => {
-  const s = wave(f, 40);
+  // a slow swing from the ledge; the legs trail it, and once a round they run for a foothold that is not there
+  const s = wave(f, 48), t = wave(f, 48, 1, -0.12), k = ease("io", Math.min((f - 54) / 5, (88 - f) / 7)), r = wave(f, 8, k), q = wave(f, 8, k, 0.25);
   set(o, {
-    armL: [-97, -87], armR: [-83, -93], legs: "fly", ikL: 0, ikR: 0, pivot: HANG * H, rot: s * 5,
-    legL: [95 - s * 7 + wave(f, 14, 5), 92 - s * 16], legR: [85 - s * 7 - wave(f, 14, 5), 88 - s * 16],
-    eyes: "wide", mouth: "wavy", brow: -6, sweat: true, look: [wave(f, 80, 0.9), 0.8], headTilt: -s * 3, nod: 0.3,
+    armL: [-97 + r * 2, -87 - r * 2], armR: [-83 + r * 2, -93 - r * 2], legs: "fly", ikL: 0, ikR: 0, pivot: HANG * H, rot: s * 8 * (1 - 0.6 * k),
+    legL: [96 - t * 9 + r * 26 + k * 8, 92 - t * 20 + q * 34], legR: [84 - t * 9 + r * 26 - k * 8, 88 - t * 20 + q * 34],
+    hip: [-t * 5, k * -5 + r * 2], eyes: k > 0.5 ? "closed" : "wide", mouth: k > 0.5 ? "flat" : "wavy", brow: -6 + k * 11, sweat: true,
+    look: [t * 0.9, 0.9], headTilt: -s * 5 - q * 3, nod: 0.4 - k * 0.7, shrug: 4 + k * 8,
   });
 };
-const hang: Clip = { dur: 80, loop: true, view: "front", key: 4, pose: (o, { f }) => hangPose(o, f) };
+const hang: Clip = { dur: 96, loop: true, view: "front", key: 4, pose: (o, { f }) => hangPose(o, f) };
 
 /** how far the controller lifts the floor point during pullUp, 0..1 of HANG body heights */
 export const pullUpRise = keys([

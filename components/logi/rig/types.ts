@@ -34,7 +34,9 @@ export type PropKind =
   | "cloud" // the poof, v = phase 0..1
   | "lines" // speed lines, v = strength 0..1, rot = direction they trail to
   | "zzz" // v = phase 0..1
-  | "stars"; // dizzy, v = phase 0..1
+  | "stars" // dizzy, v = phase 0..1
+  | "card" // a screenshot to hide behind, 0,0 = its lower right corner, v = fingers around the edge 0..1
+  | "gleam"; // puppy eyes: big wet pupils, at the head over eyes "wide", front view
 
 export interface Prop {
   k: PropKind;
