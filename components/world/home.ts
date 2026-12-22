@@ -3,15 +3,11 @@
 
 import {
   AdditiveBlending,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CapsuleGeometry,
-  CatmullRomCurve3,
-  CircleGeometry,
   ConeGeometry,
   CylinderGeometry,
-  DodecahedronGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -22,13 +18,14 @@ import {
   RingGeometry,
   SphereGeometry,
   TorusGeometry,
-  TubeGeometry,
   Vector3,
   CanvasTexture,
   SRGBColorSpace,
 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Object3D } from "three";
-import { C, Kit, icosa } from "./kit";
+import { C, Kit } from "./kit";
+import { add, book, catModel, detail, easel, filmCamera, lathe, mailbox, paperLantern, rbox, roof, stick } from "./models";
 import type { WorldPart } from "./types";
 
 export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart {
@@ -39,12 +36,16 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
   const island = new Group();
   spin.add(island);
 
-  island.add(kit.island(5, 4.4));
+  // nothing grows through the things that stand here
+  const at = (angle: number, r: number, size: number): [number, number, number] => [Math.sin(angle) * r, Math.cos(angle) * r, size];
+  island.add(
+    kit.island(5, 4.4, C.grass, [at(-2.35, 2.35, 1.85), at(0.18, 2.4, 1.15), at(0.62, 2.6, 0.5), at(0.12, 3.5, 0.5), at(2.4, 2.5, 0.6), at(1.62, 3.3, 0.4), at(0.98, 3.45, 0.35), at(-1.25, 3.35, 0.7), at(3.15, 3.1, 0.65), at(-0.55, 3.75, 0.25)])
+  );
 
   // little floating rocks below
   const floaters: Object3D[] = [];
   for (let i = 0; i < 6; i++) {
-    const g = kit.outlined(new DodecahedronGeometry(0.25 + rand() * 0.3, 0), kit.mat(i % 2 ? C.rock : C.rockDeep));
+    const g = kit.outlined(kit.stone(0.25 + rand() * 0.3), kit.mat(i % 2 ? C.rock : C.rockDeep));
     const a = rand() * Math.PI * 2;
     const r = 3 + rand() * 3;
     g.position.set(Math.cos(a) * r, -2.8 - rand() * 2.5, Math.sin(a) * r);
@@ -75,31 +76,39 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
     const radii = [1.75, 1.38, 1.0, 0.62];
     const h = 0.26;
     const waterMat = kit.toon(C.water, { transparent: true, opacity: 0.85 });
+    const riceMat = kit.toon(0xb4d07c);
+    riceMat.side = 2;
+    const riceGeo = mergeGeometries([-0.5, 0, 0.5].map((l) => new ConeGeometry(0.016, 0.24, 5).translate(0, 0.12, 0).rotateZ(l).translate(l * 0.02, 0, 0)));
     radii.forEach((r, i) => {
-      const step = part(farm, new CylinderGeometry(r, r + 0.06, h, 22, 1), [mat(C.earth), mat(i % 2 ? C.grass : C.grassDeep), mat(C.earth)]);
+      const step = part(farm, new CylinderGeometry(r, r + 0.06, h, 64, 1), [mat(C.earth), mat(i % 2 ? C.grass : C.grassDeep), mat(C.earth)]);
       step.position.y = h / 2 + i * h;
       const next = radii[i + 1] ?? 0;
-      const water = new Mesh(new RingGeometry(next + 0.05, r - 0.08, 28, 1), waterMat);
+      const water = new Mesh(new RingGeometry(next + 0.05, r - 0.08, 64, 1), waterMat);
       water.rotation.x = -Math.PI / 2;
       water.position.y = h + i * h + 0.006;
       farm.group.add(water);
-      if (!light) {
-        const count = Math.floor(r * 10);
-        const tuftGeo = new ConeGeometry(0.045, 0.2, 4);
-        for (let k = 0; k < count; k++) {
-          const a = (k / count) * Math.PI * 2 + rand() * 0.2;
-          const rr = (next + r) / 2 + (rand() - 0.5) * 0.12;
-          const tuft = new Mesh(tuftGeo, mat(i % 2 ? C.grassDeep : 0xa9c27a));
-          tuft.position.set(Math.cos(a) * rr, h + i * h + 0.1, Math.sin(a) * rr);
-          farm.group.add(tuft);
-        }
+      // a raised bund holds the water in
+      detail(kit, farm.group, new TorusGeometry(r - 0.045, 0.045, 10, 64), i % 2 ? C.grass : C.grassDeep, [0, h + i * h, 0], [Math.PI / 2, 0, 0]);
+      // young rice, planted in rows
+      const row = (next + r) / 2 + 0.01;
+      const count = Math.floor(r * (light ? 9 : 16));
+      for (let k = 0; k < count; k++) {
+        const a = (k / count) * Math.PI * 2;
+        const plant = new Mesh(riceGeo, riceMat);
+        plant.position.set(Math.cos(a) * row, h + i * h, Math.sin(a) * row);
+        plant.rotation.y = rand() * 6;
+        plant.scale.setScalar(0.85 + rand() * 0.4);
+        farm.group.add(plant);
       }
     });
-    const shrine = part(farm, new BoxGeometry(0.26, 0.26, 0.26), mat(C.cream));
-    shrine.position.y = 4 * h + 0.13;
-    const sroof = part(farm, new ConeGeometry(0.26, 0.24, 4), mat(C.roof));
-    sroof.position.y = 4 * h + 0.38;
-    sroof.rotation.y = Math.PI / 4;
+    // a small shrine on the top step
+    const y = 4 * h;
+    add(kit, farm.group, farm, rbox(0.4, 0.1, 0.4), C.rock, [0, y + 0.05, 0]);
+    add(kit, farm.group, farm, rbox(0.26, 0.26, 0.26), C.cream, [0, y + 0.22, 0]);
+    detail(kit, farm.group, rbox(0.12, 0.16, 0.02), C.woodDark, [0, y + 0.2, 0.128]);
+    const top = roof(kit, farm, 0.5, 0.46, 0.26, C.roof, 3);
+    top.position.y = y + 0.35;
+    farm.group.add(top);
   }
 
   // water falling off the island edge behind the terraces
@@ -109,7 +118,7 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
   const fallSeed = new Float32Array(fallCount);
   for (let i = 0; i < fallCount; i++) fallSeed[i] = rand();
   fallGeo.setAttribute("position", new BufferAttribute(fallPos, 3));
-  const fall = new Points(fallGeo, new PointsMaterial({ color: 0xa9bff0, size: 0.09, transparent: true, opacity: 0.9 }));
+  const fall = new Points(fallGeo, new PointsMaterial({ color: 0xa9bff0, size: 0.12, map: kit.dot(), depthWrite: false, transparent: true, opacity: 0.9 }));
   fall.frustumCulled = false;
   const fallOrigin = new Vector3(Math.sin(-2.6) * 4.95, 0.3, Math.cos(-2.6) * 4.95);
   island.add(fall);
@@ -120,43 +129,41 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
 
   // --- Warkop: small warung with a smoker ---
   const warkop = spot("warkop", 0.18, 2.4, 1.6);
-  const smokeOrigin = new Vector3(1.2, 0.85, 0.2);
+  const smokeOrigin = new Vector3(1.34, 1.05, 0.3);
   const windowGlow = new MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.2 });
   {
-    const body = part(warkop, new BoxGeometry(1.5, 0.8, 1.05), mat(C.cream));
-    body.position.y = 0.4;
-    const roof = part(warkop, new ConeGeometry(1.2, 0.62, 4, 1), mat(C.roof));
-    roof.position.y = 1.11;
-    roof.rotation.y = Math.PI / 4;
-    roof.scale.set(1.25, 1, 0.95);
-    const hole = new Mesh(new BoxGeometry(0.9, 0.36, 0.02), mat(C.woodDark));
-    hole.position.set(0, 0.46, 0.53);
-    warkop.group.add(hole);
-    const lit = new Mesh(new PlaneGeometry(0.86, 0.32), windowGlow);
-    lit.position.set(0, 0.46, 0.545);
-    warkop.group.add(lit);
-    const counter = part(warkop, new BoxGeometry(1.1, 0.06, 0.22), mat(C.wood));
-    counter.position.set(0, 0.27, 0.62);
-    const signTex = kit.textTexture(["mangsiko"], { w: 256, h: 64, bg: "#191815", fg: "#f2eee4", size: 34 });
-    const sign = new Mesh(new PlaneGeometry(0.9, 0.22), new MeshBasicMaterial({ map: signTex }));
-    sign.position.set(0, 0.74, 0.535);
-    warkop.group.add(sign);
-    const bench = part(warkop, new BoxGeometry(0.9, 0.08, 0.22), mat(C.wood));
-    bench.position.set(0, 0.22, 1.0);
-    for (const x of [-0.36, 0.36]) {
-      const leg = new Mesh(new BoxGeometry(0.06, 0.2, 0.18), mat(C.woodDark));
-      leg.position.set(x, 0.1, 1.0);
-      warkop.group.add(leg);
-    }
-    const barrel = part(warkop, new CylinderGeometry(0.22, 0.22, 0.55, 14), mat(C.black));
-    barrel.rotation.z = Math.PI / 2;
-    barrel.position.set(1.05, 0.3, 0.2);
-    const chim = part(warkop, new CylinderGeometry(0.06, 0.06, 0.35, 8), mat(C.black));
-    chim.position.set(1.2, 0.62, 0.2);
+    const g = warkop.group;
+    add(kit, g, warkop, rbox(1.72, 0.1, 1.3), C.rock, [0, 0.05, 0.04]);
+    add(kit, g, warkop, rbox(1.5, 0.78, 1.0, 0.03), C.cream, [0, 0.47, 0]);
+    for (const x of [-0.72, 0.72]) add(kit, g, warkop, rbox(0.09, 0.8, 0.09), C.wood, [x, 0.48, 0.48]);
+    const top = roof(kit, warkop, 1.95, 1.5, 0.62, C.roof, 5);
+    top.position.y = 0.86;
+    g.add(top);
+    // the serving window, lit at night
+    detail(kit, g, rbox(1.06, 0.4, 0.03), C.woodDark, [0, 0.5, 0.495]);
+    detail(kit, g, new PlaneGeometry(0.98, 0.33), windowGlow, [0, 0.5, 0.512]);
+    for (const [x, c] of [[-0.34, C.roof], [-0.2, C.clayYellow], [-0.06, 0x8fae7a]] as const) detail(kit, g, lathe([[0, 0], [0.035, 0], [0.035, 0.09], [0.014, 0.12], [0.014, 0.15], [0, 0.15]], 14), c, [x, 0.335, 0.53]);
+    add(kit, g, warkop, rbox(1.2, 0.06, 0.26), C.wood, [0, 0.3, 0.62]);
+    // striped awning
+    for (let i = 0; i < 6; i++) detail(kit, g, rbox(0.18, 0.02, 0.36, 0.008), i % 2 ? C.cream : C.roof, [-0.45 + i * 0.18, 0.75, 0.66], [0.42, 0, 0]);
+    const signTex = kit.textTexture(["mangsiko"], { w: 512, h: 128, bg: "#191815", fg: "#f2eee4", size: 74 });
+    add(kit, g, warkop, rbox(0.86, 0.22, 0.04), C.black, [0, 1.06, 0.68]);
+    detail(kit, g, new PlaneGeometry(0.8, 0.2), new MeshBasicMaterial({ map: signTex }), [0, 1.06, 0.702]);
+    // bench and two stools
+    add(kit, g, warkop, rbox(0.9, 0.06, 0.24), C.wood, [0, 0.24, 1.08]);
+    for (const x of [-0.34, 0.34]) add(kit, g, warkop, rbox(0.06, 0.22, 0.2), C.woodDark, [x, 0.11, 1.08]);
+    // the smoker: a drum on legs, with a chimney
+    const drum = new CapsuleGeometry(0.2, 0.34, 10, 26);
+    add(kit, g, warkop, drum, C.black, [1.14, 0.4, 0.3], [0, 0, Math.PI / 2]);
+    detail(kit, g, new TorusGeometry(0.203, 0.012, 6, 32), 0x5d5953, [1.14, 0.4, 0.3], [0, Math.PI / 2, 0]);
+    add(kit, g, warkop, stick([1.0, 0.44, 0.51], [1.28, 0.44, 0.51], 0.016), C.wood);
+    for (const x of [0.96, 1.32]) for (const z of [0.18, 0.42]) detail(kit, g, stick([x, 0, z], [x, 0.3, z], 0.02), C.black);
+    add(kit, g, warkop, stick([1.34, 0.5, 0.3], [1.34, 0.9, 0.3], 0.05, 0.05, 16), C.black);
+    add(kit, g, warkop, new CylinderGeometry(0.02, 0.085, 0.06, 18), C.black, [1.34, 0.95, 0.3]);
   }
   const puffs: Mesh[] = [];
   for (let i = 0; i < (reduced ? 0 : 7); i++) {
-    const m = new Mesh(icosa(0.12), kit.toon(0xe9e4da, { transparent: true, opacity: 0.8 }));
+    const m = new Mesh(new SphereGeometry(0.12, 18, 14), kit.toon(0xe9e4da, { transparent: true, opacity: 0.8 }));
     m.userData.offset = i / 7;
     warkop.group.add(m);
     puffs.push(m);
@@ -166,51 +173,45 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
   const clay = spot("clay", 2.4, 2.5, 1.3);
   const clayBody = new Group();
   {
-    const body = kit.outlined(new CapsuleGeometry(0.3, 0.32, 6, 14), mat(C.clay), clay.outline);
+    const body = kit.outlined(new CapsuleGeometry(0.3, 0.32, 14, 32), mat(C.clay), clay.outline);
     body.position.y = 0.46;
     clayBody.add(body);
     kit.hit(clay, body.children[0]);
     for (const x of [-0.11, 0.11]) {
-      const eye = new Mesh(new SphereGeometry(0.045, 10, 8), mat(C.ink));
+      const eye = new Mesh(new SphereGeometry(0.045, 18, 14), mat(C.ink));
       eye.position.set(x, 0.62, 0.27);
       clayBody.add(eye);
     }
-    const blush = new Mesh(new SphereGeometry(0.035, 8, 6), mat(0xd9766a));
-    blush.position.set(0, 0.54, 0.29);
-    blush.scale.set(1.8, 0.6, 0.5);
-    clayBody.add(blush);
+    // stubby arms and feet
+    for (const x of [-1, 1]) {
+      const arm = kit.outlined(new CapsuleGeometry(0.07, 0.16, 8, 18), mat(C.clay), clay.outline);
+      arm.position.set(x * 0.33, 0.42, 0.06);
+      arm.rotation.z = x * 0.7;
+      clayBody.add(arm);
+      const foot = kit.outlined(new SphereGeometry(0.11, 20, 14), mat(0xd98a7a), clay.outline);
+      foot.scale.set(1, 0.6, 1.25);
+      foot.position.set(x * 0.14, 0.05, 0.09);
+      clayBody.add(foot);
+    }
+    const smile = new Mesh(new TorusGeometry(0.05, 0.011, 8, 18, Math.PI), mat(C.ink));
+    smile.position.set(0, 0.555, 0.292);
+    smile.rotation.z = Math.PI;
+    clayBody.add(smile);
     clay.group.add(clayBody);
-    const ball = part(clay, new SphereGeometry(0.17, 14, 10), mat(C.clayYellow));
+    const ball = part(clay, new SphereGeometry(0.17, 28, 20), mat(C.clayYellow));
     ball.position.set(0.52, 0.13, 0.18);
     ball.scale.y = 0.75;
-    const ball2 = part(clay, new SphereGeometry(0.11, 12, 8), mat(0x9bc3a6));
+    const ball2 = part(clay, new SphereGeometry(0.11, 24, 18), mat(0x9bc3a6));
     ball2.position.set(-0.45, 0.09, 0.3);
     ball2.scale.y = 0.75;
   }
 
   // --- Camera on a tripod, aimed at the clay figure (Mellogang) ---
   const cam = spot("camera", 1.62, 3.3, 1.5);
-  const recLight = new MeshBasicMaterial({ color: 0xff3b30 });
+  const film = filmCamera(kit, cam);
+  const recLight = film.rec;
+  cam.group.add(film.group);
   {
-    const bodyG = part(cam, new BoxGeometry(0.5, 0.36, 0.3), mat(C.black));
-    bodyG.position.y = 1.02;
-    const lens = part(cam, new CylinderGeometry(0.11, 0.13, 0.3, 14), mat(0x3a3835));
-    lens.rotation.x = Math.PI / 2;
-    lens.position.set(0, 1.0, 0.28);
-    const glass = new Mesh(new CircleGeometry(0.09, 16), new MeshBasicMaterial({ color: 0x5b78d6 }));
-    glass.position.set(0, 1.0, 0.432);
-    cam.group.add(glass);
-    const top = part(cam, new BoxGeometry(0.16, 0.08, 0.12), mat(C.black));
-    top.position.set(-0.1, 1.24, -0.02);
-    const rec = new Mesh(new SphereGeometry(0.03, 8, 6), recLight);
-    rec.position.set(0.18, 1.14, 0.16);
-    cam.group.add(rec);
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2;
-      const leg = part(cam, new CylinderGeometry(0.025, 0.025, 1.0, 6), mat(C.woodDark));
-      leg.position.set(Math.sin(a) * 0.22, 0.42, Math.cos(a) * 0.22);
-      leg.rotation.set(Math.cos(a) * 0.32, 0, -Math.sin(a) * 0.32);
-    }
     const target = new Vector3(Math.sin(2.4) * 2.5, 0, Math.cos(2.4) * 2.5);
     const from = cam.group.position.clone();
     cam.group.rotation.y = Math.atan2(target.x - from.x, target.z - from.z);
@@ -226,20 +227,19 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
   screenTex.colorSpace = SRGBColorSpace;
   const ringGlow = kit.glow(0xfff3d6);
   {
-    const stand = part(phone, new CylinderGeometry(0.02, 0.02, 0.75, 6), mat(C.black));
-    stand.position.y = 0.37;
-    const foot = part(phone, new CylinderGeometry(0.2, 0.22, 0.05, 14), mat(C.black));
-    foot.position.y = 0.03;
-    const body = part(phone, new BoxGeometry(0.36, 0.7, 0.05), mat(C.black));
-    body.position.y = 1.08;
-    const screen = new Mesh(new PlaneGeometry(0.31, 0.62), new MeshBasicMaterial({ map: screenTex }));
-    screen.position.set(0, 1.08, 0.027);
-    phone.group.add(screen);
-    const ring = part(phone, new TorusGeometry(0.5, 0.045, 8, 32), mat(C.white));
-    ring.position.set(0, 1.08, -0.12);
-    const rg = new Mesh(new TorusGeometry(0.5, 0.03, 6, 32), ringGlow);
-    rg.position.set(0, 1.08, -0.1);
-    phone.group.add(rg);
+    const g = phone.group;
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      add(kit, g, phone, stick([Math.sin(a) * 0.3, 0.02, Math.cos(a) * 0.3], [0, 0.34, 0], 0.02, 0.024), C.black);
+    }
+    add(kit, g, phone, stick([0, 0.28, 0], [0, 0.78, -0.06], 0.022), C.black);
+    add(kit, g, phone, new TorusGeometry(0.5, 0.05, 18, 64), C.white, [0, 1.2, -0.08]);
+    detail(kit, g, new TorusGeometry(0.5, 0.036, 12, 64), ringGlow, [0, 1.2, -0.055]);
+    add(kit, g, phone, stick([0, 0.7, -0.06], [0, 0.86, -0.04], 0.03), C.black);
+    add(kit, g, phone, rbox(0.38, 0.74, 0.05, 0.02), C.black, [0, 1.2, 0]);
+    const screen = new Mesh(new PlaneGeometry(0.33, 0.66), new MeshBasicMaterial({ map: screenTex }));
+    screen.position.set(0, 1.2, 0.0265);
+    g.add(screen);
   }
   let lastScreen = -1;
   function drawScreen(t: number) {
@@ -266,102 +266,39 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
 
   // --- Ben the cat with an easel sketch of Logi (Sketsa Logika) ---
   const cat = spot("cat", -1.25, 3.35, 1.2);
-  const tail = new Group();
+  const ben = catModel(kit, cat);
+  const tail = ben.tail;
+  cat.group.add(ben.group);
   {
-    const body = part(cat, new SphereGeometry(0.3, 14, 10), mat(C.cat));
-    body.scale.set(1, 1.15, 0.9);
-    body.position.y = 0.32;
-    const head = part(cat, new SphereGeometry(0.21, 14, 10), mat(C.cat));
-    head.position.set(0, 0.74, 0.08);
-    for (const x of [-0.11, 0.11]) {
-      const ear = part(cat, new ConeGeometry(0.07, 0.15, 4), mat(C.catDark));
-      ear.position.set(x, 0.93, 0.06);
-      ear.rotation.z = -x * 2;
-      const eye = new Mesh(new SphereGeometry(0.026, 8, 6), mat(C.ink));
-      eye.position.set(x * 0.7, 0.77, 0.27);
-      cat.group.add(eye);
-    }
-    const nose = new Mesh(new SphereGeometry(0.02, 6, 4), mat(0xd9766a));
-    nose.position.set(0, 0.71, 0.29);
-    cat.group.add(nose);
-    const curve = new CatmullRomCurve3([
-      new Vector3(0, 0, 0),
-      new Vector3(0.12, 0.05, -0.18),
-      new Vector3(0.28, 0.25, -0.22),
-      new Vector3(0.32, 0.5, -0.1),
-    ]);
-    const tailG = kit.outlined(new TubeGeometry(curve, 16, 0.045, 6), mat(C.catDark), cat.outline);
-    kit.hit(cat, tailG.children[0]);
-    tail.add(tailG);
-    tail.position.set(0.05, 0.12, -0.22);
-    cat.group.add(tail);
-    const legs: [number, number, number][] = [
-      [-0.28, 0.55, 0.55],
-      [0.28, 0.55, 0.55],
-      [0, 0.5, 0.25],
-    ];
-    legs.forEach(([x, y, z], i) => {
-      const l = part(cat, new BoxGeometry(0.04, 1.1, 0.04), mat(C.wood));
-      l.position.set(x - 0.75, y, z);
-      l.rotation.x = i === 2 ? -0.35 : 0.12;
-      l.rotation.z = x * 0.2;
-    });
-    const sketchTex = logiSketch(kit);
-    const board = part(cat, new BoxGeometry(0.62, 0.62, 0.03), mat(C.white));
-    board.position.set(-0.75, 0.86, 0.6);
-    board.rotation.x = -0.12;
-    const sketch = new Mesh(new PlaneGeometry(0.56, 0.56), new MeshBasicMaterial({ map: sketchTex }));
-    sketch.position.set(-0.75, 0.865, 0.62);
-    sketch.rotation.x = -0.12;
-    cat.group.add(sketch);
+    const stand = easel(kit, cat, logiSketch(kit, 256));
+    stand.position.set(-0.78, 0, 0.42);
+    stand.rotation.y = 0.12;
+    cat.group.add(stand);
   }
 
   // --- Books and a paper lantern (Kenshi Kaigo) ---
   const books = spot("books", 3.15, 3.1, 1.0);
-  const lanternGlow = kit.glow(0xffcf7a);
   {
     const cols = [C.blue, C.roof, C.cream, 0x5f7d41];
     cols.forEach((c, i) => {
-      const b = part(books, new BoxGeometry(0.62 - i * 0.05, 0.12, 0.44 - i * 0.03), mat(c));
-      b.position.y = 0.06 + i * 0.12;
+      const b = book(kit, books, 0.66 - i * 0.05, 0.46 - i * 0.03, 0.12, c);
+      b.position.y = i * 0.122;
       b.rotation.y = (rand() - 0.5) * 0.5;
+      books.group.add(b);
     });
-    const lantern = part(books, new CylinderGeometry(0.17, 0.17, 0.42, 12), mat(C.white));
-    lantern.position.set(0.62, 0.36, 0.05);
-    const cap = part(books, new CylinderGeometry(0.1, 0.1, 0.05, 10), mat(C.black));
-    cap.position.set(0.62, 0.6, 0.05);
-    const lg = new Mesh(new SphereGeometry(0.25, 12, 10), lanternGlow);
-    lg.position.set(0.62, 0.36, 0.05);
-    books.group.add(lg);
-    for (const y of [0.22, 0.36, 0.5]) {
-      const rib = new Mesh(new TorusGeometry(0.172, 0.008, 4, 20), mat(C.roof));
-      rib.rotation.x = Math.PI / 2;
-      rib.position.set(0.62, y, 0.05);
-      books.group.add(rib);
-    }
+    // a lantern on a bent pole
+    add(kit, books.group, books, stick([0.62, 0, -0.1], [0.62, 0.92, -0.1], 0.026), C.woodDark);
+    add(kit, books.group, books, stick([0.62, 0.9, -0.12], [0.62, 0.9, 0.16], 0.02), C.woodDark);
+    const l = paperLantern(kit);
+    l.position.set(0.62, 0.9, 0.12);
+    books.group.add(l);
   }
 
   // --- Mailbox (contact) ---
   const mail = spot("mail", -0.55, 3.75, 1.1);
-  const flag = new Group();
-  {
-    const post = part(mail, new BoxGeometry(0.08, 0.7, 0.08), mat(C.wood));
-    post.position.y = 0.35;
-    const box = part(mail, new BoxGeometry(0.34, 0.26, 0.5), mat(C.roof));
-    box.position.y = 0.8;
-    const lid = part(mail, new CylinderGeometry(0.17, 0.17, 0.5, 14, 1, false, 0, Math.PI), mat(C.roof));
-    lid.rotation.x = Math.PI / 2;
-    lid.rotation.z = Math.PI / 2;
-    lid.position.y = 0.93;
-    const f1 = kit.outlined(new BoxGeometry(0.03, 0.3, 0.03), mat(C.ink), mail.outline);
-    f1.position.y = 0.15;
-    const f2 = kit.outlined(new BoxGeometry(0.03, 0.1, 0.14), mat(C.clayYellow), mail.outline);
-    f2.position.set(0, 0.25, 0.07);
-    flag.add(f1, f2);
-    flag.position.set(0.2, 0.75, -0.1);
-    flag.rotation.x = Math.PI / 2;
-    mail.group.add(flag);
-  }
+  const box = mailbox(kit, mail);
+  box.group.scale.setScalar(0.48);
+  mail.group.add(box.group);
 
   // --- decor: trees and stepping stones ---
   const treeSpots: [number, number, number][] = [
@@ -374,19 +311,21 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
     [-0.9, 2.0, 0.7],
   ];
   const trees: Object3D[] = [];
-  const flowerGeo = new SphereGeometry(0.05, 6, 4);
+  const flowerGeo = new SphereGeometry(0.045, 14, 10);
   treeSpots.forEach(([a, r, s]) => {
     const t = kit.tree(s);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 6; i++) {
+      // blossoms sit on the skin of the crown, facing out
+      const b = rand() * Math.PI * 2;
       const f = new Mesh(flowerGeo, mat(C.flower));
-      f.position.set((rand() - 0.5) * 0.6, 0.8 + rand() * 0.4, 0.3 + rand() * 0.1);
+      f.position.set(Math.cos(b) * 0.43, 0.8 + rand() * 0.3, Math.sin(b) * 0.43);
       t.add(f);
     }
     place(t, a, r);
     island.add(t);
     trees.push(t);
   });
-  const stoneGeo = new CylinderGeometry(0.16, 0.18, 0.05, 7);
+  const stoneGeo = kit.stone(0.2).scale(1, 0.28, 1);
   for (let i = 0; i < 9; i++) {
     const a = -0.4 + i * 0.32;
     const st = new Mesh(stoneGeo, mat(0xd8cdb8));
@@ -401,7 +340,7 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
   const flyPos = new Float32Array(flyCount * 3);
   const flySeed = Array.from({ length: flyCount }, () => [rand() * 6.28, 1 + rand() * 3.6, 0.5 + rand() * 1.4, rand() * 6.28]);
   flyGeo.setAttribute("position", new BufferAttribute(flyPos, 3));
-  const flyMat = new PointsMaterial({ color: 0xffe08a, size: 0.09, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false });
+  const flyMat = new PointsMaterial({ color: 0xffe08a, size: 0.13, map: kit.dot(), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false });
   const flies = new Points(flyGeo, flyMat);
   flies.frustumCulled = false;
   island.add(flies);
@@ -421,11 +360,11 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
       clayBody.rotation.y = Math.sin(t * 0.9) * 0.4;
       tail.rotation.y = Math.sin(t * 2.1) * 0.35;
       recLight.color.setHex(Math.sin(t * 5) > 0 ? 0xff3b30 : 0x5a1a17);
-      flag.rotation.x = mail.hover > 0.5 ? 0 : Math.PI / 2;
+      box.pose(mail.hover);
       puffs.forEach((p) => {
         const k = (t * 0.25 + p.userData.offset) % 1;
         p.position.set(smokeOrigin.x + Math.sin(k * 6 + p.userData.offset * 9) * 0.12, smokeOrigin.y + k * 1.4, smokeOrigin.z);
-        p.scale.setScalar(0.5 + k * 1.6);
+        p.scale.setScalar(0.5 + k * 1.5);
         (p.material as MeshToonMaterial).opacity = 0.75 * (1 - k);
       });
       for (let i = 0; i < fallCount; i++) {

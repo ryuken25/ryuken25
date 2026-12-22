@@ -7,7 +7,7 @@ import { curveEase, loadCurve } from "@/lib/curve";
 import { SOFTWARE_GL } from "@/lib/gl";
 import { CUT_AFTER, STOPS, YEARS, YEAR_MAX, YEAR_MIN, activeYearOf, storyFrac, storyYear, type StopId } from "./world/path";
 import type { JourneyApi } from "./world/engine";
-import Bands, { bands, hostOf } from "./Bands";
+import Bands, { bands } from "./Bands";
 import CopyEmail from "./CopyEmail";
 import CurveEditor from "./CurveEditor";
 import Dock, { type DockHandle } from "./Dock";
@@ -99,16 +99,18 @@ export default function Site() {
   const [editP, setEditP] = useState(0.02);
   const [playing, setPlaying] = useState(true);
   const [editActive, setEditActive] = useState<string | null>(edits[0].id);
+  const [loop, setLoop] = useState(false); // past contact the island comes around again
   const [marks, setMarks] = useState<number[]>([]);
 
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const work = useRef<HTMLElement>(null);
+  const again = useRef<HTMLDivElement>(null);
   const secs = useRef<(HTMLElement | null)[]>([]);
   const dock = useRef<DockHandle>(null);
   const api = useRef<JourneyApi | null>(null);
-  const geo = useRef({ tops: [] as number[], hs: [] as number[], work: [0, 0], keys: [] as number[], max: 1 });
+  const geo = useRef({ tops: [] as number[], hs: [] as number[], work: [0, 0], keys: [] as number[], max: 1, loop: 0 });
   const jump = useRef(0);
   const selY = useRef(0);
   const reduced = useRef(false);
@@ -134,7 +136,7 @@ export default function Site() {
     const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const at = (id: StopId) => tops[STOPS.findIndex((s) => s.id === id)];
     const keys = [0, w?.offsetTop ?? 0, at("edits"), at("experience"), Math.min(max, at("contact"))];
-    geo.current = { tops, hs, work: [w?.offsetTop ?? 0, (w?.offsetTop ?? 0) + (w?.offsetHeight ?? 0)], keys, max };
+    geo.current = { tops, hs, work: [w?.offsetTop ?? 0, (w?.offsetTop ?? 0) + (w?.offsetHeight ?? 0)], keys, max, loop: again.current?.offsetTop ?? 0 };
   }, []);
 
   /** scroll position -> 0..1 on the dock, straight lines between keyframes */
@@ -154,8 +156,17 @@ export default function Site() {
   const onScroll = useCallback(() => {
     const { tops, hs, work: w } = geo.current;
     if (!tops.length) return;
-    const y = window.scrollY;
+    let y = window.scrollY;
     const vh = window.innerHeight;
+    const lap = geo.current.loop;
+    if (lap && y >= lap - 1) {
+      // the copy of the first screen is in place; swap it for the real one
+      cancelAnimationFrame(jump.current);
+      y = Math.max(0, y - lap);
+      api.current?.lap();
+      window.scrollTo({ top: y, behavior: "instant" });
+      history.replaceState(null, "", location.pathname + location.search);
+    }
 
     // where the camera is on its route
     let pos: number;
@@ -165,7 +176,11 @@ export default function Site() {
       while (i < STOPS.length - 1 && y >= tops[i + 1]) i++;
       const dwell = STOPS[i].dwell;
       let frac = Math.min(0.9999, Math.max(0, (y - tops[i]) / hs[i]));
-      if (i === STOPS.length - 1) frac = 0;
+      if (i === STOPS.length - 1) {
+        // the panel can be taller than a screen; the flight takes the last screen either way
+        const over = lap ? (y - (tops[i] + hs[i] - vh)) / vh : 0;
+        frac = over > 0 ? Math.min(0.9999, dwell + over * (1 - dwell)) : 0;
+      }
       // no camera flights with reduced motion: hold, then cut
       if (reduced.current && frac > dwell) {
         i += frac > dwell + (1 - dwell) / 2 ? 1 : 0;
@@ -180,12 +195,13 @@ export default function Site() {
 
     const i = Math.floor(pos);
     const st = STOPS[i];
-    const near = pos - i > st.dwell + (1 - st.dwell) / 2 ? i + 1 : i;
-    setStop(near);
+    // the haze behind the text lifts early on the last flight: the name comes up through it
+    const near = pos - i > st.dwell + (1 - st.dwell) * (i === STOPS.length - 1 ? 0.12 : 0.5) ? i + 1 : i;
+    setStop(near % STOPS.length);
     const mid = y + vh * 0.5;
     let k = 0;
     geo.current.keys.forEach((top, n) => mid >= top && (k = n));
-    setKey(y >= geo.current.max - 4 ? KEYS.length - 1 : k);
+    setKey(!lap && y >= geo.current.max - 4 ? KEYS.length - 1 : k);
     dock.current?.set(railOf(y));
     // text leaves with the light: gone before the sky turns under it
     const out = pos - i > st.dwell ? Math.max(0, 1 - ((pos - i - st.dwell) / (1 - st.dwell)) * 3.2) : 1;
@@ -201,7 +217,7 @@ export default function Site() {
       stopJump();
       const from = window.scrollY;
       if (!smooth || reduced.current || Math.abs(to - from) < 4) return window.scrollTo(0, to);
-      const dur = Math.min(1700, 700 + Math.abs(to - from) * 0.09);
+      const dur = Math.min(1900, 900 + Math.abs(to - from) * 0.09);
       const t0 = performance.now();
       const step = (t: number) => {
         const k = Math.min(1, (t - t0) / dur);
@@ -218,7 +234,10 @@ export default function Site() {
       if (!el) return;
       measure();
       setSel(null);
-      scrollToY(id === "island" ? 0 : Math.min(geo.current.max, el.getBoundingClientRect().top + window.scrollY));
+      // from the last stop the island is one flight ahead, not a whole page back
+      const { loop: lap, keys } = geo.current;
+      const ahead = id === "island" && lap > 0 && window.scrollY > keys[keys.length - 1] - window.innerHeight / 2;
+      scrollToY(ahead ? lap : id === "island" ? 0 : Math.min(geo.current.max, el.getBoundingClientRect().top + window.scrollY));
       history.replaceState(null, "", id === "island" ? location.pathname + location.search : `#${id}`);
       el.focus({ preventScroll: true });
     },
@@ -246,9 +265,22 @@ export default function Site() {
       html.classList.add("motion");
     }
 
+    // the opening screen draws the mark as things arrive, then lifts
+    const load = (k: number) => html.style.setProperty("--load", String(k));
+    let lift = 0;
+    const ready = () => {
+      load(1);
+      clearTimeout(lift);
+      lift = window.setTimeout(() => html.classList.add("ready"), Math.max(420, 1000 - performance.now()));
+    };
+    load(0.45);
+
     const gl = webgl();
     if (gl === "none") html.classList.add("flat");
     if (gl === "soft") html.classList.add("soft");
+    // no scene to wait for, or it takes too long
+    if (gl !== "gpu") ready();
+    else lift = window.setTimeout(ready, 4000);
 
     measure();
     const { keys } = geo.current;
@@ -280,6 +312,7 @@ export default function Site() {
     const boot = () =>
       Promise.all([import("./world/engine"), document.fonts.ready]).then(async ([m]) => {
         if (dead || !stage.current || !tip.current) return;
+        load(0.75);
         try {
           const made = await m.createJourney(stage.current, tip.current, {
             reduced: reduced.current,
@@ -293,8 +326,11 @@ export default function Site() {
           api.current = made;
         } catch {
           html.classList.add("flat");
+          ready();
           return;
         }
+        if (!html.classList.contains("ready")) ready();
+        if (!reduced.current) setLoop(true);
         html.classList.add("lit");
         if (location.search.includes("qa")) (window as unknown as { __j: JourneyApi | null }).__j = api.current;
         onScroll();
@@ -310,15 +346,17 @@ export default function Site() {
         for (const ev of INPUT) window.addEventListener(ev, onInput, { passive: true });
         return;
       }
+      if (gl === "gpu") return void boot();
       idle = "requestIdleCallback" in window ? window.requestIdleCallback(boot, { timeout: 600 }) : (setTimeout(boot, 60) as unknown as number);
     };
     if (!html.classList.contains("flat")) {
-      if (document.readyState === "complete") whenLoaded();
+      if (gl === "gpu" || document.readyState === "complete") whenLoaded();
       else window.addEventListener("load", whenLoaded, { once: true });
     }
 
     return () => {
       dead = true;
+      clearTimeout(lift);
       cancelAnimationFrame(raf);
       stopJump();
       window.removeEventListener("load", whenLoaded);
@@ -336,6 +374,18 @@ export default function Site() {
       api.current = null;
     };
   }, [labels, measure, onScroll, railOf, stopJump]);
+
+  // End means the end of the content, not one lap further
+  useEffect(() => {
+    if (!loop) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "End" || e.defaultPrevented || (e.target as HTMLElement).closest("input, [role=slider]")) return;
+      e.preventDefault();
+      goTo("contact");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [loop, goTo]);
 
   /** park the edit timeline at the start of one clip */
   function showClip(id: string) {
@@ -423,7 +473,7 @@ export default function Site() {
         tabIndex={-1}
         className={`scene s-${id} t-${tone}`}
         ref={(el) => void (secs.current[i] = el)}
-        style={{ ["--screens" as string]: STOPS[i].vh }}
+        style={{ ["--screens" as string]: id === "contact" && !loop ? 1 : STOPS[i].vh }}
         onFocus={(e) => {
           // Tab can land in a panel that is still sliding; settle it first
           if (e.target === e.currentTarget || !e.target.matches(":focus-visible")) return;
@@ -439,6 +489,48 @@ export default function Site() {
 
   const editLayer = edits.find((e) => e.id === editActive) ?? edits[0];
 
+  const name = (
+    <>
+      <Letters text="Winayagatar" from={0} />
+      <Letters text="Arya" from={5} />
+    </>
+  );
+  const lead = (
+    <div className="lead">
+      <p>
+        {intro}
+        <button type="button" className="textbtn" onClick={() => setMotion(true)}>
+          {introLink}
+        </button>
+        .
+      </p>
+      <p className="lead-links">
+        <a
+          className="solid"
+          href="#work"
+          onClick={(e) => {
+            e.preventDefault();
+            goTo("work");
+          }}
+        >
+          See the work
+        </a>
+        <a className="go" href={`mailto:${site.email}`}>
+          {site.email}
+        </a>
+      </p>
+    </div>
+  );
+  const header = (id: string) => (
+    <header className="top">
+      <a href="/" className="brand" aria-label="wyna.dev, home">
+        <Logo />
+      </a>
+      <a href={site.resume}>Resume</a>
+      <ThemeToggle id={id} />
+    </header>
+  );
+
   return (
     <div className={`site${sel ? " picked" : ""}`} ref={root}>
       <a className="skip" href="#work">
@@ -451,45 +543,15 @@ export default function Site() {
         <div className="tip" ref={tip} />
       </div>
 
-      <header className="top">
-        <a href="/" className="brand" aria-label="wyna.dev, home">
-          <Logo />
-        </a>
-        <a href={site.resume}>Resume</a>
-        <ThemeToggle id="top" />
-      </header>
+      {header("top")}
 
       <main>
         {scene(
           "island",
           "sky",
-          <div className="lead">
-            <p>
-              {intro}
-              <button type="button" className="textbtn" onClick={() => setMotion(true)}>
-                {introLink}
-              </button>
-              .
-            </p>
-            <p className="lead-links">
-              <a
-                className="solid"
-                href="#work"
-                onClick={(e) => {
-                  e.preventDefault();
-                  goTo("work");
-                }}
-              >
-                See the work
-              </a>
-              <a className="go" href={`mailto:${site.email}`}>
-                {site.email}
-              </a>
-            </p>
-          </div>,
+          lead,
           <h1 className="name" aria-label={site.name} key={take}>
-            <Letters text="Winayagatar" from={0} />
-            <Letters text="Arya" from={5} />
+            {name}
           </h1>
         )}
 
@@ -657,6 +719,18 @@ export default function Site() {
           </div>
         )}
       </main>
+
+      {loop && (
+        // The first screen again, so scrolling on from contact runs into it.
+        // Once it fills the window the page swaps back to the real one.
+        <div className="scene again" ref={again} aria-hidden="true" {...({ inert: "" } as object)}>
+          <div className="pin back">
+            <div className="name">{name}</div>
+          </div>
+          <div className="pin front">{lead}</div>
+          {header("again")}
+        </div>
+      )}
 
       <Sheet card={sel ? cardFor(sel) : null} onClose={closeSheet} onJump={(j) => {
           if (j.clip) showClip(j.clip);

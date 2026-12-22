@@ -28,7 +28,8 @@ export const STOPS: Stop[] = [
   stop("code", 1, 2, true, 0.42, 0.74, [0.38, -0.02], [0, 0.4]),
   stop("edits", 1, 2, true, 0.72, 0.72, [0.34, 0.3], [0, 0.5]),
   stop("experience", 2, 5, true, 0.8, 0.8, [0.34, 0.28], [0, 0.48]),
-  stop("contact", 3, 1, false, 1.0, 0.82, [0.4, -0.04], [0, 0.42]),
+  // after contact the camera flies on, back to the island
+  stop("contact", 3, 2, true, 1.0, 0.82, [0.38, -0.12], [0, 0.6]),
 ];
 export const CUT_AFTER = STOPS.findIndex((s) => s.id === "now");
 

@@ -18,6 +18,7 @@ import {
   MeshBasicMaterial,
   PCFSoftShadowMap,
   PerspectiveCamera,
+  Quaternion,
   Points,
   PointsMaterial,
   Raycaster,
@@ -43,6 +44,7 @@ import type { Pose, WorldPart } from "./types";
 
 export interface JourneyApi {
   setPos(p: number): void;
+  lap(): void; // the page is about to jump from its end to its top
   setNight(on: boolean): void;
   nudge(): void; // a small dolly, so an edited curve can be felt right away
   focus(id: string | null, panX?: number): void; // panX: -1..1, where the object lands on wide screens
@@ -61,16 +63,19 @@ interface Opts {
   onPick(id: string | null): void;
 }
 
-const ORIGINS = [new Vector3(0, 0, 0), new Vector3(48, 7, -36), new Vector3(96, -3, -12), new Vector3(66, 9, 40)];
+const ORIGINS = [new Vector3(0, 0, 0), new Vector3(48, 7, -36), new Vector3(96, -3, -12), new Vector3(172, 1, -16)];
+// The route closes: past the last world the first one comes around again, this
+// far along. Clouds repeat over the same distance, so the seam cannot be seen.
+const LAP = 224;
 
 // [phase, top, bottom, sun, sunIntensity, hemi, night]
 const SKY: [number, string, string, string, number, number, number][] = [
   [0.0, "#f3c9b0", "#f6e7d6", "#ffd2a8", 1.6, 0.9, 0.15],
   [0.22, "#bcd6ee", "#f2eee4", "#fff6e6", 2.4, 1.25, 0],
   [0.45, "#f0a88a", "#f3d6c2", "#ffb27c", 1.7, 0.95, 0.1],
-  [0.6, "#4b4f7a", "#c98f86", "#ff9a72", 0.8, 0.6, 0.55],
-  [0.78, "#141a33", "#2b2f4a", "#9fb2ff", 0.5, 0.45, 1],
-  [0.92, "#3a3a66", "#e0a99a", "#ffc9a0", 0.9, 0.6, 0.45],
+  [0.6, "#4b4f7a", "#c98f86", "#ff9a72", 1.0, 0.85, 0.55],
+  [0.78, "#141a33", "#2b2f4a", "#aebcff", 1.15, 0.95, 1],
+  [0.92, "#3a3a66", "#e0a99a", "#ffc9a0", 1.2, 0.85, 0.45],
   [1.0, "#f3c9b0", "#f6e7d6", "#ffd2a8", 1.6, 0.9, 0.15],
 ];
 
@@ -120,7 +125,7 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
     awakeUntil = Math.max(awakeUntil, performance.now() + ms);
   };
 
-  const kit = new Kit(25, shadows);
+  const kit = new Kit(25, shadows, !light);
   kit.loader.manager.onProgress = () => wake(300);
   const parts: WorldPart[] = [];
   for (const build of [buildHome, buildWorks, buildStory, buildContact]) {
@@ -135,9 +140,9 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
 
   // ---------- clouds, stars, sun ----------
   const clouds: Group[] = [];
-  const puffGeos = [0.5, 0.7, 0.9].map((r) => new IcosahedronGeometry(r, 1));
+  const puffGeos = [0.5, 0.7, 0.9].map((r) => new IcosahedronGeometry(r, light ? 3 : 5).scale(1, 0.82, 1));
   const cloudMat = kit.mat(C.white);
-  for (let i = 0; i < (light ? 14 : 26); i++) {
+  for (let i = 0; i < (light ? 18 : 36); i++) {
     const g = new Group();
     const n = 3 + Math.floor(kit.rand() * 3);
     for (let k = 0; k < n; k++) {
@@ -146,12 +151,13 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
       puff.position.set(k * 0.75 - n * 0.37, kit.rand() * 0.3, (kit.rand() - 0.5) * 0.5);
       g.add(puff);
     }
-    g.position.set(-30 + kit.rand() * 160, -10 + kit.rand() * 22, -50 + kit.rand() * 100);
+    g.position.set(-30 + kit.rand() * LAP, -10 + kit.rand() * 22, -50 + kit.rand() * 100);
     // keep clouds out of the islands
-    for (const o of ORIGINS) if (g.position.distanceTo(o) < 12) g.position.y += 14;
+    for (const o of ORIGINS) if (g.position.distanceTo(o) < 14) g.position.y -= 18;
     // around the first island they stay low and far back, clear of the name
     // and to the right, clear of the intro text
     if (g.position.x < 36) g.position.set(Math.max(g.position.x, 3 + kit.rand() * 33), -19 + kit.rand() * 8, Math.min(g.position.z, -14 - kit.rand() * 34));
+    g.userData.x = g.position.x;
     g.userData.size = 0.9 + kit.rand() * 1.2;
     g.userData.sp = 0.15 + kit.rand() * 0.25;
     scene.add(g);
@@ -167,13 +173,13 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
     starPos.set([Math.cos(a) * r * 150, y * 150, Math.sin(a) * r * 150], i * 3);
   }
   starGeo.setAttribute("position", new BufferAttribute(starPos, 3));
-  const starMat = new PointsMaterial({ color: 0xffffff, size: 0.5, transparent: true, opacity: 0, fog: false });
+  const starMat = new PointsMaterial({ color: 0xffffff, size: 0.7, map: kit.dot(), depthWrite: false, transparent: true, opacity: 0, fog: false });
   const stars = new Points(starGeo, starMat);
   stars.frustumCulled = false;
   scene.add(stars);
 
   const orbMat = new MeshBasicMaterial({ color: 0xfff1d0, fog: false });
-  const orb = new Mesh(new SphereGeometry(4, 20, 16), orbMat);
+  const orb = new Mesh(new SphereGeometry(4, 48, 32), orbMat);
   scene.add(orb);
 
   // ---------- poses ----------
@@ -182,7 +188,7 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
   const W = worksPoses(ORIGINS[1]);
   const basePoses: Pose[] = [
     { pos: new Vector3(0, 5.2, 17.5), look: new Vector3(0, 0.2, 0) },
-    { pos: new Vector3(0, 5.0, 12.8), look: new Vector3(0, 0.7, 0.3) },
+    { pos: new Vector3(0, 5.4, 14.4), look: new Vector3(0, 0.7, 0.3) },
     W.code,
     W.edits,
     storyPose(ORIGINS[2], 2020, false),
@@ -227,8 +233,9 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
       out.look.copy(b.look);
       if (isPhone()) {
         // step back on narrow screens so the whole scene fits
-        vD.subVectors(out.pos, out.look).multiplyScalar(idx === 0 ? 0.12 : width < 480 ? 0.38 : 0.2);
+        vD.subVectors(out.pos, out.look).multiplyScalar(idx === 0 ? 0.12 : idx === STOPS.length - 1 ? 0.55 : width < 480 ? 0.38 : 0.2);
         out.pos.add(vD);
+        if (idx === STOPS.length - 1) out.pos.y += 5; // from above, so the lawn shows in the short window
       }
       // a slow drift while you read
       vD.subVectors(out.look, out.pos).normalize();
@@ -258,9 +265,13 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
     const t = curveEase((frac - st.dwell) / (1 - st.dwell));
     dwellPose(ii, 1, pA);
     dwellPose((ii + 1) % N, 0, pB);
+    if (ii === N - 1) {
+      pB.pos.x += LAP;
+      pB.look.x += LAP;
+    }
     out.pos.lerpVectors(pA.pos, pB.pos, t);
     // turn toward the next world early, so you watch it come closer
-    out.look.lerpVectors(pA.look, pB.look, Math.min(Math.max(1, t), t * 1.7));
+    out.look.lerpVectors(pA.look, pB.look, t < 1 ? 1 - Math.pow(1 - Math.max(0, t), 1.6) : t);
     const d = pA.pos.distanceTo(pB.pos);
     out.pos.y += Math.sin(t * Math.PI) * Math.min(7, d * 0.08);
     return out;
@@ -271,10 +282,12 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
     const i = Math.min(STOPS.length - 1, Math.floor(pos));
     const st = STOPS[i];
     const frac = pos - i;
-    if (frac <= st.dwell || i === STOPS.length - 1) return phaseOf(i);
+    if (frac <= st.dwell) return phaseOf(i);
     // the light turns once the old text has faded and before the new text arrives
     const k = ease(Math.min(1, Math.max(0, ((frac - st.dwell) / (1 - st.dwell) - 0.22) * 2.6)));
-    return phaseOf(i) + (phaseOf(i + 1) - phaseOf(i)) * k;
+    // after the last stop comes the first one, a day later
+    const next = i === STOPS.length - 1 ? STOPS[0].phase + 1 + (STOPS[0].night - STOPS[0].phase - 1) * nightK : phaseOf(i + 1);
+    return phaseOf(i) + (next - phaseOf(i)) * k;
   }
 
   // ---------- state ----------
@@ -283,6 +296,7 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
   let posTarget = 0;
   let posCur = 0;
   let paused = false;
+  let lapped = false; // the page went back to its top, the camera is still arriving
   let nightOn = opts.night;
   let nightK = nightOn ? 1 : 0;
   let nudgeT = 1;
@@ -297,6 +311,9 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
   const camPose = tmpPose();
   const want = tmpPose();
   const focusPose = tmpPose();
+  const front = new Vector3();
+  const quat = new Quaternion();
+  let swing = 0; // how far round the camera has to travel, 0..1
   let firstFrame = true;
   const spinVel = [0, 0, 0, 0];
   const ORBIT_MAX = 0.6;
@@ -446,6 +463,14 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
     nightK += ((nightOn ? 1 : 0) - nightK) * (reduced ? 1 : 1 - Math.exp(-dt * 2.6));
     posCur = firstFrame || reduced ? posTarget : posCur + (posTarget - posCur) * (1 - Math.exp(-dt * 5));
 
+    if (lapped && posCur > N - 0.002) {
+      lapped = false;
+      posCur = Math.max(0, posCur - N);
+      posTarget -= N;
+      camPose.pos.x -= LAP;
+      camPose.look.x -= LAP;
+    }
+
     if (!dragging) {
       orbit = Math.max(-ORBIT_MAX, Math.min(ORBIT_MAX, orbit + orbitVel));
       orbitVel *= 0.88;
@@ -453,7 +478,8 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
       if (Math.abs(orbitVel) < 0.002) orbit += (0 - orbit) * Math.min(1, dt * (focused ? 0.4 : 1.1));
     }
     routePose(posCur, want);
-    const ph = Math.min(1, phaseAt(posCur));
+    const raw01 = phaseAt(posCur);
+    const ph = raw01 > 1 ? raw01 - 1 : raw01;
     const s = sky(ph);
 
     // focus on a clicked object
@@ -462,14 +488,22 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
       focused.group.getWorldPosition(focusPose.look);
       focusPose.look.y += focused.labelAt.y * 0.45;
       tmp.subVectors(want.pos, focusPose.look).setY(0).normalize();
+      if (!focused.id.endsWith("~walk")) {
+        // look at things from the front, not from wherever the camera was
+        front.set(0, 0, 1).applyQuaternion(focused.group.getWorldQuaternion(quat)).setY(0).normalize();
+        swing = (1 - front.dot(tmp)) / 2;
+        tmp.lerp(front, 0.75).normalize();
+        if (tmp.lengthSq() < 0.5) tmp.copy(front);
+      } else swing = 0;
       // frames in the gallery need air, or their neighbours crowd the list
-      const dist = isPhone() ? 6.2 : focused.id.startsWith("p:") ? 8 : 4.6 + focused.labelAt.y;
+      const dist = isPhone() ? 6.2 : focused.id.startsWith("p:") ? 8 : 4.6 + focused.labelAt.y + (focused.group.parent?.userData.sign ? 1.3 : 0);
       focusPose.pos.copy(focusPose.look).addScaledVector(tmp, dist);
       focusPose.pos.y += 1.4;
       framePose(focusPose, isPhone() ? 0 : focusX, isPhone() ? 0.42 : 0);
     }
     if (focusK > 0.001) {
       want.pos.lerp(focusPose.pos, ease(focusK));
+      want.pos.y += Math.sin(ease(focusK) * Math.PI) * swing * 5; // over the island, not through it
       want.look.lerp(focusPose.look, ease(focusK));
     }
 
@@ -523,10 +557,12 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
 
     // worlds: spin, idle loops
     const cw = currentWorld();
+    const closing = Math.floor(posCur) === N - 1;
+    parts[0].root.position.x = closing ? LAP : 0;
     parts.forEach((p, i) => {
-      const near = camera.position.distanceTo(ORIGINS[i]) < 55;
+      const near = camera.position.distanceTo(p.root.position) < 55;
       // only this world and its neighbors, or far ones peek into the frame
-      p.root.visible = Math.abs(i - cw) <= 1 && !(cw === 0 && i === 1);
+      p.root.visible = closing ? i === 3 || i === (cw === 3 ? 2 : 0) || (i === 0 && posCur - (N - 1) > STOPS[N - 1].dwell) : Math.abs(i - cw) <= 1 && !(cw === 0 && i === 1);
       if (i === cw && !dragging) {
         const stopIdx = ((Math.floor(posCur) % N) + N) % N;
         const target = STOPS[stopIdx].world === i ? SPIN_FOR[stopIdx] : undefined;
@@ -554,8 +590,28 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
       if (Math.abs(target - sp.hover) < 0.001) continue;
       sp.hover += (target - sp.hover) * Math.min(1, dt * 10);
       sp.group.position.y = sp.baseY + sp.hover * 0.14;
-      sp.outline.uniforms.color.value.setHex(sp.hover > 0.5 ? C.blue : C.ink);
+      sp.outline.uniforms.color.value.setHex(sp.hover > 0.5 ? C.clayYellow : C.ink);
       sp.outline.uniforms.thickness.value = 0.03 + sp.hover * 0.02;
+    }
+
+    // a tree between the lens and the picked object bows out of the way
+    if (focusK > 0.001 || focused) {
+      for (const tr of kit.trees) {
+        let hide = false;
+        if (focused) {
+          tr.getWorldPosition(tmp);
+          vD.subVectors(focusPose.look, focusPose.pos).setY(0);
+          vR.subVectors(tmp, focusPose.pos).setY(0);
+          const len = vD.length();
+          const along = vR.dot(vD) / len;
+          const off = Math.sqrt(Math.max(0, vR.lengthSq() - along * along));
+          hide = along > -1.5 && along < len + 0.2 && off < 0.9 + along * 0.18;
+        }
+        const u = tr.userData;
+        u.tuck = (u.tuck ?? 0) + ((hide ? 1 : 0) - (u.tuck ?? 0)) * Math.min(1, dt * (reduced ? 60 : 6));
+        tr.scale.setScalar(Math.max(0.001, u.size * (1 - u.tuck)));
+        tr.visible = u.tuck < 0.98;
+      }
     }
 
     if (hovered && !focused) {
@@ -569,8 +625,9 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
     }
 
     for (const c of clouds) {
-      if (!reduced) c.position.x += dt * c.userData.sp;
-      if (c.position.x > 135) c.position.set(-35, -19 + kit.rand() * 8, -14 - Math.abs(c.position.z) * 0.6);
+      if (!reduced) c.userData.x += dt * c.userData.sp;
+      // the nearest copy of this cloud, counted in laps
+      c.position.x = c.userData.x + Math.round((camera.position.x - c.userData.x) / LAP) * LAP;
       // a cloud shrinks away before it can block the lens
       const d = c.position.distanceTo(camera.position);
       const near = Math.min(1, Math.max(0, (d - 15) / 9));
@@ -603,8 +660,12 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
 
   return {
     setPos(p) {
-      if (p !== posTarget) wake(1500);
-      posTarget = p;
+      const to = lapped ? p + STOPS.length : p;
+      if (to !== posTarget) wake(1500);
+      posTarget = to;
+    },
+    lap() {
+      lapped = true;
     },
     setNight(on) {
       nightOn = on;

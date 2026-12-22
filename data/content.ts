@@ -326,17 +326,6 @@ export const projects: Project[] = [
     stack: ["Next.js", "Postgres"],
     repo: "https://github.com/ryuken25",
   },
-  {
-    slug: "auth",
-    short: "Login, OTP, OAuth",
-    name: "starter-auth-api",
-    status: "side",
-    line: "The auth API I start new projects from: sessions, OTP, OAuth, role guards.",
-    notes: ["So I don't rebuild login from scratch every time."],
-    role: "API structure and reusable backend patterns.",
-    stack: ["Node.js", "REST", "JWT"],
-    repo: "https://github.com/ryuken25",
-  },
 ];
 
 export interface Job {

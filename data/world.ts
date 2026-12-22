@@ -93,6 +93,7 @@ export interface Card {
   name: string;
   text: string[];
   img?: string;
+  portrait?: boolean; // img is a photo of a person, not a screenshot
   video?: string; // looped, muted, 9:16
   facts?: { k: string; v: string }[];
   links: { label: string; href: string }[];
@@ -180,7 +181,7 @@ export function cardFor(rawId: string): Card | null {
     return { kind: e.kind, name: e.name, text: [e.text], img: e.poster, video: e.video, links: [{ label: e.handle, href: e.href }] };
   }
   if (id.startsWith("y:")) return yearCards[id.slice(2)] ?? null;
-  if (id === "about") return yearCards["2027"];
+  if (id === "about") return { ...yearCards["2027"], img: site.photo, portrait: true };
   if (id === "ben")
     return {
       kind: "Research partner",
@@ -190,6 +191,7 @@ export function cardFor(rawId: string): Card | null {
     };
   const contactCards: Record<string, Card> = {
     "c:github": { kind: "GitHub", name: site.githubHandle, text: ["Source code for the public projects."], links: [{ label: `github.com/${site.githubHandle}`, href: site.github }] },
+    "c:linkedin": { kind: "LinkedIn", name: site.fullName, text: ["Work history, projects and certificates."], links: [{ label: hostOf(site.linkedin).replace("www.", ""), href: site.linkedin }] },
     "c:instagram": { kind: "Instagram", name: `@${site.instagramHandle}`, text: ["My personal account."], links: [{ label: `@${site.instagramHandle}`, href: site.instagram }] },
     "c:tiktok": { kind: "TikTok", name: "Three channels", text: ["Clips, 2D and 3D animation with Logi, and clay animation made with my partner."], links: tiktoks.map((e) => ({ label: e.handle, href: e.href })) },
     "c:fiverr": { kind: "Fiverr", name: `@${site.fiverrHandle}`, text: ["Order a website or a promo video as a fixed-price gig."], links: [{ label: `fiverr.com/${site.fiverrHandle}`, href: `https://www.fiverr.com/${site.fiverrHandle}` }] },
