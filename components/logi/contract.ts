@@ -35,7 +35,8 @@ export interface LogiActor {
   /** the clip that is playing, and whether it may be cut right now without a pop */
   readonly clip: string;
   readonly busy: boolean;
-  /** continuous inputs for clips that are driven by motion, not time */
+  /** continuous inputs for clips that are driven by motion, not time. Units: body heights a second, vx + = to the
+   *  right of the screen, vy + = down. Walk and run take their pace from vx so the feet do not skate */
   setMotion(m: { vx: number; vy: number; grounded: boolean }): void;
   /** where the visitor's pointer is, relative to Logi's head, in body heights; null = no pointer */
   lookAt(p: { x: number; y: number } | null): void;
