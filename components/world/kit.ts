@@ -36,7 +36,7 @@ import {
 } from "three";
 import type { Material, Object3D } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export const C = {
   ink: 0x191815,
@@ -165,11 +165,7 @@ export class Kit {
     g.add(mesh);
     let og = this.hullCache.get(geo);
     if (!og) {
-      const clone = geo.clone();
-      clone.deleteAttribute("uv");
-      clone.deleteAttribute("normal");
-      og = mergeVertices(clone, 1e-3);
-      og.computeVertexNormals();
+      og = weld(geo, 1e-3);
       this.hullCache.set(geo, og);
     }
     const hull = new Mesh(og, outline);
@@ -330,7 +326,7 @@ export class Kit {
     }
     under.deleteAttribute("uv");
     under.deleteAttribute("normal");
-    under = mergeVertices(under, 1e-3);
+    under = weld(under, 1e-3, false);
     under.computeVertexNormals();
     const ug = this.outlined(under, this.mat(C.rock));
     ug.position.y = -0.4 - depth / 2;
@@ -519,9 +515,59 @@ export class Kit {
 
 // joins the corners of a geometry and gives it one smooth skin
 function smooth(geo: BufferGeometry) {
-  geo.deleteAttribute("uv");
-  geo.deleteAttribute("normal");
-  const g = mergeVertices(geo, 1e-4);
-  g.computeVertexNormals();
+  return weld(geo, 1e-4);
+}
+
+// Positions only, vertices that share a place become one, normals are smooth
+// across them. Much cheaper than three's mergeVertices, which builds a string
+// per vertex: this runs for every outline, while the opening screen is up.
+export function weld(geo: BufferGeometry, tol: number, normals = true) {
+  const pos = geo.attributes.position;
+  const n = pos.count;
+  const src = pos.array as ArrayLike<number>;
+  const step = pos instanceof BufferAttribute && !(pos as unknown as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute ? pos.itemSize : 0;
+  const inv = 1 / tol;
+  const remap = new Uint32Array(n);
+  const out = new Float32Array(n * 3);
+  let size = 1;
+  while (size < n * 2) size <<= 1;
+  const head = new Int32Array(size).fill(-1);
+  const next = new Int32Array(n);
+  const qx = new Int32Array(n);
+  const qy = new Int32Array(n);
+  const qz = new Int32Array(n);
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    const x = step ? src[i * step] : pos.getX(i);
+    const y = step ? src[i * step + 1] : pos.getY(i);
+    const z = step ? src[i * step + 2] : pos.getZ(i);
+    const a = Math.round(x * inv);
+    const b = Math.round(y * inv);
+    const c = Math.round(z * inv);
+    const h = ((Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791)) >>> 0) & (size - 1);
+    let j = head[h];
+    while (j !== -1 && (qx[j] !== a || qy[j] !== b || qz[j] !== c)) j = next[j];
+    if (j === -1) {
+      j = m++;
+      qx[j] = a;
+      qy[j] = b;
+      qz[j] = c;
+      out[j * 3] = x;
+      out[j * 3 + 1] = y;
+      out[j * 3 + 2] = z;
+      next[j] = head[h];
+      head[h] = j;
+    }
+    remap[i] = j;
+  }
+  const old = geo.index;
+  const count = old ? old.count : n;
+  const index = m > 65535 ? new Uint32Array(count) : new Uint16Array(count);
+  for (let i = 0; i < count; i++) index[i] = remap[old ? old.getX(i) : i];
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(out.subarray(0, m * 3), 3));
+  g.setIndex(new BufferAttribute(index, 1));
+  for (const gr of geo.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
+  if (normals) g.computeVertexNormals();
   return g;
 }

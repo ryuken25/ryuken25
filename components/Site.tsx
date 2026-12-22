@@ -265,15 +265,16 @@ export default function Site() {
       html.classList.add("motion");
     }
 
-    // the opening screen draws the mark as things arrive, then lifts
-    const load = (k: number) => html.style.setProperty("--load", String(k));
+    // The opening screen lifts once the scene has drawn. Two frames later, so
+    // the lift does not share its first frames with the scene's.
     let lift = 0;
     const ready = () => {
-      load(1);
       clearTimeout(lift);
-      lift = window.setTimeout(() => html.classList.add("ready"), Math.max(420, 1000 - performance.now()));
+      lift = window.setTimeout(
+        () => requestAnimationFrame(() => requestAnimationFrame(() => html.classList.add("ready"))),
+        Math.max(0, 1150 - performance.now())
+      );
     };
-    load(0.45);
 
     const gl = webgl();
     if (gl === "none") html.classList.add("flat");
@@ -312,7 +313,6 @@ export default function Site() {
     const boot = () =>
       Promise.all([import("./world/engine"), document.fonts.ready]).then(async ([m]) => {
         if (dead || !stage.current || !tip.current) return;
-        load(0.75);
         try {
           const made = await m.createJourney(stage.current, tip.current, {
             reduced: reduced.current,
