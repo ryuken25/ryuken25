@@ -334,6 +334,20 @@ const draw: { [K in PropKind]?: () => void } = {
       c.restore();
     }
   },
+  kanji() {
+    poly([-44, -108, 44, -108, 44, 10, -44, 10]);
+    shape(PAPER, 5, 290);
+    begin(); M(-30, -76); L(30, -78); M(0, -98); L(0, -18); M(-2, -74); L(-14, -52); L(-32, -36); M(2, -74); L(14, -52); L(32, -38); M(-13, -36); L(13, -37);
+    stroke(INK, 7, 292, 0.5);
+  },
+  balloon() {
+    ln(0, 34, 4, -40, 0, -128);
+    stroke(INK, 5, 295);
+    begin(); M(0, -128); C(-74, -166, -66, -262, 0, -262); C(66, -262, 74, -166, 0, -128); Z();
+    shape(RED, 5, 296, 0, 0);
+    ln(20, -238, 36, -214);
+    stroke("#ffffff", 7, 298, 0.4);
+  },
 };
 /** yellow marker writing with an ink edge, readable on any page */
 function mark(seed: number) {
