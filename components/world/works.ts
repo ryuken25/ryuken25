@@ -54,14 +54,14 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
   deck.receiveShadow = kit.shadows;
   code.add(deck);
 
-  const gallery = projects.filter((p) => !p.current);
+  const gallery = projects.filter((p) => !p.band);
   const viewer = new Vector3(0, 0, 2.2);
   const rows = [
     { items: gallery.slice(0, 6), r: 4.1, post: 0.32, step: 0.33 },
     { items: gallery.slice(6), r: 5.15, post: 1.48, step: 0.27 },
   ];
-  // featured first, in the middle of the lower row
-  rows[0].items = [gallery[4], gallery[0], gallery[1], gallery[2], gallery[5], gallery[3]].filter(Boolean);
+  // the two with the best screens go in the middle of the lower row
+  rows[0].items = [gallery[4], gallery[2], gallery[0], gallery[1], gallery[5], gallery[3]].filter(Boolean);
   const frames: { slug: string; spot: Spot }[] = [];
   const W = 1.12;
   const H = 0.7;
@@ -73,7 +73,7 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
       const tex = p.shot
         ? kit.texture(p.shot)
         : kit.textTexture([p.name, statusLabel[p.status]], { w: 512, h: 320, size: 58, bg: "#f2eee4" });
-      const f = kit.frame(tex, W, H, s, row.post, p.featured ? C.blue : C.black);
+      const f = kit.frame(tex, W, H, s, row.post, C.black);
       s.group.add(f);
       s.group.position.set(viewer.x + Math.sin(a) * row.r, 0.35, viewer.z - Math.cos(a) * row.r);
       s.group.rotation.y = -a;

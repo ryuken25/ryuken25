@@ -90,6 +90,8 @@ export class Kit {
   spots: Spot[] = [];
   hitTargets: Object3D[] = [];
   loader = new TextureLoader();
+  // next/font renames the family, so read the real name for text drawn on signs
+  private face = getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "sans-serif";
   textures: Texture[] = [];
   shadows: boolean;
 
@@ -218,7 +220,7 @@ export class Kit {
     x.fillRect(0, 0, w, h);
     x.fillStyle = opts.fg ?? "#191815";
     const size = opts.size ?? 56;
-    x.font = `${opts.font ?? "700"} ${size}px "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif`;
+    x.font = `${opts.font ?? "700"} ${size}px ${this.face}, "Helvetica Neue", Arial, sans-serif`;
     x.textAlign = opts.align ?? "center";
     x.textBaseline = "middle";
     const lh = size * 1.15;

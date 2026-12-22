@@ -6,29 +6,31 @@ export type StopId = "island" | "now" | "code" | "edits" | "experience" | "conta
 export interface Stop {
   id: StopId;
   world: number; // 0 home, 1 works, 2 story, 3 contact
-  dwell: number; // share of the section where the camera holds still; the rest is flight
-  phase: number; // time of day, 0..1
   vh: number; // section height in viewport heights
-  frame: [number, number]; // desktop [x, y] pan so the subject clears the panels
+  dwell: number; // share of the section where the camera holds; the last screen of scroll is flight
+  phase: number; // time of day, 0..1
+  night: number; // the same stop in the dark theme
+  frame: [number, number]; // desktop [x, y] pan so the subject clears the text
   mframe: [number, number]; // same on phones
 }
 
-export const STOPS: Stop[] = [
-  { id: "island", world: 0, dwell: 0.7, phase: 0.08, vh: 3, frame: [0.12, 0.02], mframe: [0, 0.1] },
-  { id: "now", world: 0, dwell: 0.7, phase: 0.27, vh: 2.8, frame: [0.28, 0.04], mframe: [0, 0.42] },
-  { id: "code", world: 1, dwell: 0.7, phase: 0.42, vh: 2.6, frame: [0.27, 0.04], mframe: [0, 0.42] },
-  { id: "edits", world: 1, dwell: 0.6, phase: 0.55, vh: 2.2, frame: [0.3, 0.3], mframe: [0, 0.5] },
-  { id: "experience", world: 2, dwell: 0.86, phase: 0.8, vh: 6, frame: [0.28, 0.3], mframe: [0, 0.48] },
-  { id: "contact", world: 3, dwell: 0.7, phase: 0.95, vh: 2.6, frame: [0.3, 0.04], mframe: [0, 0.42] },
-];
-export const LOOP_PHASE = 1.08;
+// The text sits in a sticky, screen-high panel, so it scrolls away during the
+// last screen of its section. That is exactly when the camera flies.
+const stop = (id: StopId, world: number, vh: number, fly: boolean, phase: number, night: number, frame: Stop["frame"], mframe: Stop["mframe"]): Stop => ({
+  id, world, vh, dwell: fly ? (vh - 1) / vh : 1, phase, night, frame, mframe,
+});
 
-export const WORLDS = [
-  { id: "island", name: "Island", stop: 0 },
-  { id: "works", name: "Works", stop: 2 },
-  { id: "experience", name: "Experience", stop: 4 },
-  { id: "contact", name: "Contact", stop: 5 },
-] as const;
+export const STOPS: Stop[] = [
+  stop("island", 0, 1.35, true, 0.1, 0.8, [0.3, -0.64], [0, 0.06]),
+  // "now" does not fly: the work section slides over it, and the camera cuts
+  // to the gallery while it is covered.
+  stop("now", 0, 1.8, false, 0.22, 0.78, [0.4, -0.02], [0, 0.34]),
+  stop("code", 1, 2, true, 0.42, 0.74, [0.38, -0.02], [0, 0.4]),
+  stop("edits", 1, 2, true, 0.72, 0.72, [0.34, 0.3], [0, 0.5]),
+  stop("experience", 2, 5, true, 0.8, 0.8, [0.34, 0.28], [0, 0.48]),
+  stop("contact", 3, 1, false, 1.0, 0.82, [0.4, -0.04], [0, 0.42]),
+];
+export const CUT_AFTER = STOPS.findIndex((s) => s.id === "now");
 
 export const YEARS = [2020, 2023, 2024, 2025, 2026, 2027] as const;
 export const YEAR_MIN = 2020;
@@ -46,7 +48,6 @@ export function storyFrac(year: number) {
   return Math.min(1, Math.max(0, k)) * STOPS[EXP].dwell * 0.97;
 }
 
-export const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
 // Continuous island index for a year. The camera holds on each island and
 // flies to the next one just before its year starts, so the island you see

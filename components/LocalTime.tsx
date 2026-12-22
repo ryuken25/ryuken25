@@ -24,8 +24,7 @@ export default function LocalTime({ timeZone }: { timeZone: string }) {
   if (!time) return null;
   return (
     <span className="local-time">
-      <span className="sep" aria-hidden="true"> · </span>
-      {time} here (GMT+8)
+      . It is {time} here (GMT+8).
     </span>
   );
 }

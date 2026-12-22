@@ -8,6 +8,7 @@ export const site = {
   shortName: "Winayagatar",
   fullName: "I Made Winayagatar Arya Bhanu",
   role: "Full-stack and automation developer",
+  linkedin: "https://www.linkedin.com/in/winayaarya",
   place: "Tabanan, Bali",
   timeZone: "Asia/Makassar", // WITA, GMT+8
   email: "atar@wyna.dev",
@@ -23,15 +24,19 @@ export const site = {
   photoAlt: "Winayagatar in a dark suit against a blue backdrop.",
   metaTitle: "Winayagatar Arya, full-stack and automation developer",
   metaDescription:
-    "I build web apps and the automation behind them from Tabanan, Bali. Nine apps live in production, 50+ client bots shipped since 2023.",
+    "I build web apps and the automation behind them from Tabanan, Bali. Menaut, Kodemeja, Kenshi Kaigo and 50+ client bots since 2023.",
 } as const;
 
-export const intro = [
-  "I build web apps and the automation that runs behind them, mostly for clients. Nine of those apps are live right now, and I've shipped more than 50 bots since 2023."
-];
+export const intro =
+  "I build web apps and the automation that runs behind them. I also edit video, which is why this site has a timeline and why you can ";
+export const introLink = "change how it moves";
 
-export const now =
-  "Building Wyna Farm and the Warkop Mangsiko site, teaching Kenshi Chord to hear chords, and editing for three TikTok channels.";
+export const now = {
+  heading: "Everything on this island is a real project.",
+  text: "The warung is a client's website. The cat is mine. He gets a research credit on one of my animation channels. Pick anything to find out what it is.",
+  doing:
+    "Right now I'm working on Menaut and Kodemeja, and testing Kodemeja at the warung on this island.",
+};
 
 export type Status = "current" | "live" | "client" | "building" | "private" | "side";
 
@@ -56,60 +61,144 @@ export interface Project {
   live?: string;
   repo?: string;
   shot?: string;
-  featured?: boolean;
-  current?: boolean;
+  // Shown as a full-width band on the page. Everything else goes in the
+  // 3D gallery and its list.
+  band?: { color: string; night: string; layout: "bleed-right" | "bleed-left" | "flow" | "wide"; dark?: boolean; shots: Shot[] };
+}
+
+export interface Shot {
+  src: string;
+  alt: string;
+  w: number;
+  h: number;
+  caption?: string;
 }
 
 export const projects: Project[] = [
   {
+    slug: "menaut",
+    name: "Menaut",
+    status: "current",
+    line: "Digital invitations from Bali. Every guest gets a link with their own name on it.",
+    notes: [
+      "You pick a design, fill in the event and send it over WhatsApp. Replies get recorded without anyone keeping a spreadsheet. There is also a finder for dewasa ayu, the good days in the Balinese calendar, because that decides the date before anything else does.",
+    ],
+    role: "Everything, from the templates to the server.",
+    stack: ["JavaScript", "Vercel Functions", "Neon Postgres", "Cloudflare R2"],
+    live: "https://menaut.link",
+    band: {
+      color: "#f2c14e",
+      night: "#6e4200",
+      layout: "bleed-right",
+      shots: [
+        { src: "/work/menaut-d.webp", alt: "Menaut home page with a Balinese couple and the line Undangan digital dari Bali", w: 1600, h: 1000 },
+        { src: "/work/menaut-m.webp", alt: "Menaut on a phone", w: 640, h: 1313 },
+      ],
+    },
+  },
+  {
+    slug: "kodemeja",
+    name: "Kodemeja",
+    status: "building",
+    line: "Order from your table with a QR code. The kitchen only sees what has been paid for.",
+    notes: [
+      "A guest scans the table, picks from the menu and gets a four-letter code. The cashier finds the code and takes the money. Only then does the order reach the kitchen, so prank orders never get cooked. It is being tested at Warkop Mangsiko in Bedugul.",
+    ],
+    role: "Product, interface, database and deploys.",
+    stack: ["JavaScript", "Vercel Functions", "Postgres"],
+    live: "https://kodemeja.vercel.app",
+    band: {
+      color: "#a9c3f5",
+      night: "#24406f",
+      layout: "flow",
+      shots: [
+        { src: "/work/kodemeja-1.webp", alt: "Kodemeja menu on a guest's phone", w: 640, h: 1313, caption: "The guest orders" },
+        { src: "/work/kodemeja-2.webp", alt: "Order code Y97P on the guest's phone with the total to pay", w: 640, h: 1313, caption: "gets a code" },
+        { src: "/work/kodemeja-3.webp", alt: "Cashier screen showing order Y97P waiting for payment", w: 1280, h: 800, caption: "and pays at the till" },
+      ],
+    },
+  },
+  {
+    slug: "kaigo",
+    name: "Kenshi Kaigo",
+    status: "live",
+    line: "Exam prep for Japan's caregiver certification, for people who think in Indonesian.",
+    notes: [
+      "13 sections, 152 levels and six years of mock exams. Every question can be read in kanji, in kanji with furigana, or in Indonesian.",
+      "Browsers let furigana collide, and Safari put the readings somewhere different from Chrome. So I wrote the ruby layout myself with flexbox, and now they sit in the same place everywhere.",
+    ],
+    role: "Everything, including the browser testing.",
+    stack: ["React", "Vite", "Supabase", "Vercel Functions"],
+    live: "https://kaigo.wyna.dev",
+    repo: "https://github.com/ryuken25/kenshi-kaigo-e-learning",
+    band: {
+      color: "#1f3fb4",
+      night: "#172c80",
+      dark: true,
+      layout: "bleed-left",
+      shots: [
+        { src: "/work/kaigo-d.webp", alt: "Kenshi Kaigo dashboard with a list of exam chapters", w: 1600, h: 1000 },
+        { src: "/work/kaigo-m.webp", alt: "A Kenshi Kaigo chapter with its level path on a phone", w: 640, h: 1313 },
+      ],
+    },
+  },
+  {
+    slug: "warkop",
+    name: "Warkop Mangsiko",
+    status: "client",
+    line: "A family warung in Bedugul that smokes its own brisket and chicken.",
+    notes: [
+      "Menu, story and directions in Indonesian and English. Groups book a table online, the booking is saved for the family to manage, and WhatsApp opens with the code already typed.",
+    ],
+    role: "Design, build, admin panel and hosting.",
+    stack: ["HTML and JavaScript", "Vercel Functions", "Neon Postgres"],
+    live: "https://warkopmangsiko.com",
+    band: {
+      color: "#a8c077",
+      night: "#34481d",
+      layout: "bleed-right",
+      shots: [
+        { src: "/work/warkop-d.webp", alt: "Warkop Mangsiko page with smoked chicken and smoked brisket plates", w: 1600, h: 1000 },
+        { src: "/work/warkop-m.webp", alt: "Brisket Goreng Asap on the Warkop Mangsiko mobile site", w: 640, h: 1313 },
+      ],
+    },
+  },
+  {
+    slug: "mellogang",
+    name: "Mellogang Visuals",
+    status: "client",
+    line: "The website and the ordering system for a photo and video studio in Denpasar.",
+    notes: [
+      "The public site shows their film and stills, one page per project. Behind it is a separate app that follows each job from booking to delivery, with payment checks, shoot scheduling and PDF invoices. Some of the VFX in their films are mine too.",
+    ],
+    role: "Only developer on both, from requirements to deploy.",
+    stack: ["CodeIgniter 4", "PHP", "MySQL", "JavaScript"],
+    live: "https://mellogang.wyna.dev/",
+    repo: "https://github.com/ryuken25/mellogangvisuals",
+    band: {
+      color: "#ee9f8c",
+      night: "#783223",
+      layout: "wide",
+      shots: [{ src: "/work/mellogang-d.webp", alt: "Mellogang Visuals portfolio grid of weddings, events and landscapes", w: 1600, h: 867 }],
+    },
+  },
+  {
     slug: "farm",
     name: "Wyna Farm",
     shot: "/work/pertanian.webp",
-    current: true,
-    status: "current",
+    status: "live",
     line: "A planting simulator for farmers in the Bali highlands.",
     notes: [
       "Pick a crop and a place, like Bedugul at 1,232 m, and it runs the season on the 16-day weather forecast, then climate averages. It tells you early when a crop won't like the altitude or the rain.",
       "13 vegetables, advice for your location, an offline Q&A, a photo check, and an AI consult that only talks about farming and runs on free models so it never burns money. The whole app is one HTML file, so it works as a guest even without the server.",
     ],
-    role: "Everything, still in progress.",
+    role: "Everything.",
     stack: ["Vanilla JS", "Vercel Functions", "Neon Postgres", "OpenRouter"],
     live: "https://pertanian.wyna.dev/",
   },
   {
-    slug: "warkop",
-    name: "Warkop Mangsiko",
-    shot: "/work/warkop.webp",
-    current: true,
-    status: "current",
-    line: "Website for a family warung in Bedugul that smokes brisket and chicken.",
-    notes: [
-      "Menu, story, opening hours and directions, in Indonesian and English. Groups book a day ahead through a form that goes straight to the warung's WhatsApp.",
-    ],
-    role: "Design, build and deploy.",
-    stack: ["Next.js", "Vercel"],
-    live: "https://warkopmangsiko.vercel.app/",
-  },
-  {
-    slug: "kaigo",
-    shot: "/work/kaigo.webp",
-    featured: true,
-    name: "Kenshi Kaigo",
-    status: "live",
-    line: "Exam prep for Japan's caregiver certification (介護福祉士), with Indonesian support.",
-    notes: [
-      "13 sections, 152 levels and six years of mock exams. Every question can be read three ways: kanji only, kanji with furigana, or Indonesian.",
-      "The browser's own ruby layout let furigana collide, and Safari put the readings somewhere different from Chrome. So I wrote the ruby layout myself with flexbox, and now the readings sit in the same place in every browser.",
-    ],
-    role: "Everything: product, frontend, data model, browser QA, deploys.",
-    stack: ["React", "Vite", "Supabase", "Vercel Functions"],
-    live: "https://kaigo.wyna.dev",
-    repo: "https://github.com/ryuken25/kenshi-kaigo-e-learning",
-  },
-  {
     slug: "questpay",
     shot: "/work/questpay.webp",
-    featured: true,
     name: "QuestPay",
     status: "live",
     line: "A checkout desk for Web3 creators. Order in, payment confirmed, funds released.",
@@ -120,23 +209,6 @@ export const projects: Project[] = [
     stack: ["Next.js", "TypeScript", "Neon Postgres"],
     live: "https://kenshi-questpay.vercel.app",
     repo: "https://github.com/ryuken25/kenshi-questpay",
-  },
-  {
-    slug: "mellogang",
-    shot: "/work/mellogang.webp",
-    featured: true,
-    name: "Mellogang Visuals",
-    status: "client",
-    line: "Website and ordering system for a photo and video studio in Bali.",
-    notes: [
-      "Two builds for the same studio. The public site shows their film and stills work, one page per project, in Indonesian and English with light and dark themes. Booking fills in a form and hands it straight to WhatsApp.",
-      "Separately, an ordering and production-tracking app: Admin, Editor and Client roles, OTP and Google sign-in, payment checks, shoot scheduling and PDF invoices.",
-      "Some of the VFX edits in their films are mine too.",
-    ],
-    role: "Sole developer on both, from requirements to deploy.",
-    stack: ["CodeIgniter 4", "PHP", "MySQL", "vanilla JS"],
-    live: "https://mellogang.wyna.dev/",
-    repo: "https://github.com/ryuken25/mellogangvisuals",
   },
   {
     slug: "notes",
@@ -270,8 +342,8 @@ export const experience: Job[] = [
     where: "Independent, Bali",
     text: "Web apps, scraping pipelines and internal tools for clients. I scope the work, set the price, build it, deploy it and keep it running.",
     points: [
-      "Nine products running in production on Vercel, with Neon and Supabase Postgres",
-      "50+ automation bots for scraping, Telegram flows and bulk processing",
+      "Web apps running in production on Vercel, with Neon and Supabase Postgres.",
+      "50+ automation bots for scraping, Telegram flows and bulk processing.",
       "LLM APIs for structured extraction and agent workflows. A person checks the output before it reaches a user.",
     ],
   },
@@ -281,8 +353,8 @@ export const experience: Job[] = [
     where: "Mellogang Visuals, photo and video studio",
     text: "Sole developer on two builds for the same studio: the public site at mellogang.wyna.dev and a separate ordering and production-tracking app.",
     points: [
-      "Studio site: film and stills portfolio, Indonesian and English, light and dark themes, WhatsApp booking",
-      "Ordering app: Admin, Editor and Client roles, OTP and Google sign-in, payment checks, scheduling, PDF invoices",
+      "Studio site: film and stills portfolio, Indonesian and English, light and dark themes, WhatsApp booking.",
+      "Ordering app: Admin, Editor and Client roles, OTP and Google sign-in, payment checks, scheduling, PDF invoices.",
     ],
   },
   {
@@ -295,7 +367,7 @@ export const experience: Job[] = [
 ];
 
 export const about = [
-  "I studied Information Systems at ITB STIKOM Bali and finished my S.Kom in 2026. Client work started before that, in 2023, and it has been the main thing ever since.",
+  "I studied Information Systems at ITB STIKOM Bali. Client work started in 2023, before I graduated, and it has been the main thing ever since.",
   "LLM tools are part of my daily stack and they make me faster. I still design the system, read every diff, and run the deploys myself.",
   "Most of what I ship is client work that has to keep running after launch, so I don't disappear after the handover.",
 ];
@@ -322,7 +394,7 @@ export const credentials = [
   { what: "Web Developer Certification", who: "Bisma Informatika", when: "2026, valid to 2029" },
   { what: "Project Management Associate", who: "Logical Operations", when: "2023" },
   { what: "Supply Chain Associate", who: "Logical Operations", when: "2024" },
-  { what: "2nd place, OSN-K Informatics", who: "Regency round, Tabanan", when: "2020" },
+  { what: "2nd place, OSN‑K Informatics", who: "Regency round, Tabanan", when: "2020" },
 ];
 
 export const contact = {

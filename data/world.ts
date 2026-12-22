@@ -18,19 +18,19 @@ export const worldSpots: WorldSpot[] = [
     id: "warkop",
     object: "The warung",
     name: "Warkop Mangsiko",
-    kind: "Current project",
+    kind: "Client work",
     text: "Website for a small family warung in Candikuning, Bedugul that smokes its own beef brisket and chicken. Menu, story, opening hours, Indonesian and English, and booking that lands straight in their WhatsApp.",
-    link: { label: "warkopmangsiko.vercel.app", href: "https://warkopmangsiko.vercel.app/" },
-    jump: { label: "See it in Right now", href: "#now" },
+    link: { label: "warkopmangsiko.com", href: "https://warkopmangsiko.com" },
+    jump: { label: "See it in Work", href: "#work" },
   },
   {
     id: "farm",
     object: "The rice terraces",
     name: "Wyna Farm",
-    kind: "Current project",
+    kind: "Live",
     text: "A planting simulator for farmers in the Bali highlands. Pick a crop and a place, like Bedugul at 1,232 m, and it runs the season on a 16-day weather forecast, then climate averages, and warns you about what will go wrong.",
     link: { label: "pertanian.wyna.dev", href: "https://pertanian.wyna.dev/" },
-    jump: { label: "See it in Right now", href: "#now" },
+    jump: { label: "See it in Work", href: "#work" },
   },
   {
     id: "camera",
@@ -75,7 +75,7 @@ export const worldSpots: WorldSpot[] = [
     kind: "Live",
     text: "Exam prep for Japan's caregiver certification (介護福祉士), readable in kanji, kanji with furigana, or Indonesian. 13 sections, 152 levels.",
     link: { label: "kaigo.wyna.dev", href: "https://kaigo.wyna.dev" },
-    jump: { label: "See all work", href: "#code" },
+    jump: { label: "See it in Work", href: "#work" },
   },
   {
     id: "mail",
@@ -104,7 +104,7 @@ export const tiktoks = edits.filter((e) => e.href.includes("tiktok"));
 export const yearCards: Record<string, Card> = {
   "2020": {
     kind: "2020",
-    name: "2nd place, OSN-K Informatics",
+    name: "2nd place, OSN‑K Informatics",
     text: ["Regency round of the national science olympiad for informatics, in Tabanan."],
     links: [],
   },

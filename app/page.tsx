@@ -1,5 +1,5 @@
-import Journey from "@/components/Journey";
+import Site from "@/components/Site";
 
 export default function Home() {
-  return <Journey />;
+  return <Site />;
 }

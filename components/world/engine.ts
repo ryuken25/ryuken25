@@ -1,6 +1,7 @@
-// One renderer, four worlds. Scroll position picks a point on the route;
-// the camera holds at each stop, then flies to the next world. The sky runs
-// from morning on the island to night in Experience and dawn at Contact.
+// One renderer, four worlds. Scroll position picks a point on the route; the
+// camera holds at each stop, then flies to the next world on the site's
+// easing curve. The canvas is transparent: the sky is painted by CSS behind
+// it, which lets the page put type between the sky and the islands.
 
 import {
   Box3,
@@ -34,12 +35,16 @@ import { buildHome } from "./home";
 import { buildWorks, worksPoses } from "./works";
 import { buildStory, storyPose } from "./story";
 import { buildContact, contactPose } from "./contact";
-import { LOOP_PHASE, STOPS, ease, storyYear } from "./path";
+import { CUT_AFTER, STOPS, storyYear } from "./path";
+import { ease } from "./kit";
+import { curveEase } from "@/lib/curve";
 import type { Pose, WorldPart } from "./types";
 
 export interface JourneyApi {
   setPos(p: number): void;
-  focus(id: string | null): void;
+  setNight(on: boolean): void;
+  nudge(): void; // a small dolly, so an edited curve can be felt right away
+  focus(id: string | null, panX?: number): void; // panX: -1..1, where the object lands on wide screens
   setActive(world: "works" | "story", key: string | null): void;
   setPaused(paused: boolean): void;
   dispose(): void;
@@ -49,6 +54,9 @@ export interface JourneyApi {
 interface Opts {
   reduced: boolean;
   labels: Record<string, string>;
+  sky: HTMLElement; // gets the sky colors; sits behind the type, the canvas sits in front
+  night: boolean;
+  intro: boolean;
   onPick(id: string | null): void;
 }
 
@@ -72,7 +80,6 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
   const shadows = !light;
 
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, light ? 1.5 : 1.75));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.shadowMap.enabled = shadows;
   renderer.shadowMap.type = PCFSoftShadowMap;
@@ -122,7 +129,9 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
     g.position.set(-30 + kit.rand() * 160, -10 + kit.rand() * 22, -50 + kit.rand() * 100);
     // keep clouds out of the islands
     for (const o of ORIGINS) if (g.position.distanceTo(o) < 12) g.position.y += 14;
-    g.scale.setScalar(0.9 + kit.rand() * 1.2);
+    // around the first island they stay low and far back, clear of the name
+    if (g.position.x < 36) g.position.set(g.position.x, -13 + kit.rand() * 9, Math.min(g.position.z, -14 - kit.rand() * 34));
+    g.userData.size = 0.9 + kit.rand() * 1.2;
     g.userData.sp = 0.15 + kit.rand() * 0.25;
     scene.add(g);
     clouds.push(g);
@@ -147,10 +156,11 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
   scene.add(orb);
 
   // ---------- poses ----------
-  const isPhone = () => width < 760;
+  // phones and upright tablets: text at the bottom, scene on top (same rule as globals.css)
+  const isPhone = () => width < 760 || (width < 1100 && height > width);
   const W = worksPoses(ORIGINS[1]);
   const basePoses: Pose[] = [
-    { pos: new Vector3(0, 6.4, 16.8), look: new Vector3(0, 0.2, 0) },
+    { pos: new Vector3(0, 5.2, 17.5), look: new Vector3(0, 0.2, 0) },
     { pos: new Vector3(0, 5.0, 12.8), look: new Vector3(0, 0.7, 0.3) },
     W.code,
     W.edits,
@@ -196,7 +206,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
       out.look.copy(b.look);
       if (isPhone()) {
         // step back on narrow screens so the whole scene fits
-        vD.subVectors(out.pos, out.look).multiplyScalar(idx === 0 ? 0.08 : 0.38);
+        vD.subVectors(out.pos, out.look).multiplyScalar(idx === 0 ? 0.12 : width < 480 ? 0.38 : 0.2);
         out.pos.add(vD);
       }
       // a slow drift while you read
@@ -224,26 +234,26 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
     const st = STOPS[((i % N) + N) % N];
     const ii = ((i % N) + N) % N;
     if (frac <= st.dwell) return dwellPose(ii, frac / st.dwell, out);
-    const t = ease((frac - st.dwell) / (1 - st.dwell));
+    const t = curveEase((frac - st.dwell) / (1 - st.dwell));
     dwellPose(ii, 1, pA);
     dwellPose((ii + 1) % N, 0, pB);
     out.pos.lerpVectors(pA.pos, pB.pos, t);
     // turn toward the next world early, so you watch it come closer
-    out.look.lerpVectors(pA.look, pB.look, Math.min(1, t * 1.7));
+    out.look.lerpVectors(pA.look, pB.look, Math.min(Math.max(1, t), t * 1.7));
     const d = pA.pos.distanceTo(pB.pos);
     out.pos.y += Math.sin(t * Math.PI) * Math.min(7, d * 0.08);
     return out;
   }
 
+  const phaseOf = (i: number) => STOPS[i].phase + (STOPS[i].night - STOPS[i].phase) * nightK;
   function phaseAt(pos: number) {
-    const N = STOPS.length;
-    const i = Math.floor(pos);
-    const ii = ((i % N) + N) % N;
-    const st = STOPS[ii];
-    const next = ii + 1 < N ? STOPS[ii + 1].phase : LOOP_PHASE;
+    const i = Math.min(STOPS.length - 1, Math.floor(pos));
+    const st = STOPS[i];
     const frac = pos - i;
-    if (frac <= st.dwell) return st.phase;
-    return st.phase + (next - st.phase) * ease((frac - st.dwell) / (1 - st.dwell));
+    if (frac <= st.dwell || i === STOPS.length - 1) return phaseOf(i);
+    // the light changes a little ahead of the camera, so incoming text is readable
+    const k = ease(Math.min(1, ((frac - st.dwell) / (1 - st.dwell)) * 1.5));
+    return phaseOf(i) + (phaseOf(i + 1) - phaseOf(i)) * k;
   }
 
   // ---------- state ----------
@@ -252,10 +262,17 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
   let posTarget = 0;
   let posCur = 0;
   let paused = false;
+  let nightOn = opts.night;
+  let nightK = nightOn ? 1 : 0;
+  let nudgeT = 1;
+  let introT = opts.intro && !reduced ? 0 : 1;
+  let slow = 0; // running average frame time, to lower the resolution on weak GPUs
+  let ratio = Math.min(window.devicePixelRatio || 1, light ? 1.5 : 1.75);
   let disposed = false;
   let hovered: Spot | null = null;
   let focused: Spot | null = null;
   let focusK = 0;
+  let focusX = 0;
   const camPose = tmpPose();
   const want = tmpPose();
   const focusPose = tmpPose();
@@ -271,6 +288,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
   function resize() {
     width = host.clientWidth || 1;
     height = host.clientHeight || 1;
+    renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.fov = width < 480 ? 52 : width < 760 ? 46 : width < 1100 ? 38 : 32;
@@ -289,12 +307,10 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
   }
   function currentWorld() {
     const N = STOPS.length;
-    const i = Math.round(posCur);
     const ii = ((Math.floor(posCur) % N) + N) % N;
     const frac = posCur - Math.floor(posCur);
     const st = STOPS[ii];
     if (frac > st.dwell + (1 - st.dwell) * 0.5) return STOPS[(ii + 1) % N].world;
-    void i;
     return st.world;
   }
 
@@ -387,6 +403,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
   const clock = new Clock();
   const tmp = new Vector3();
   let t = 0;
+  let t0 = 0;
   let raf = 0;
   let lastTop = "";
 
@@ -394,13 +411,15 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
     if (disposed) return;
     raf = requestAnimationFrame(frame);
     if (paused) return;
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const raw = clock.getDelta();
+    const dt = Math.min(raw, 0.05);
     t += dt;
 
-    // follow scroll, smoothly; wrap around the loop without flying backwards
     const N = STOPS.length;
-    if (posTarget - posCur > N / 2) posCur += N;
-    if (posCur - posTarget > N / 2) posCur -= N;
+    // the gallery is reached by a cut hidden under the work section, not a flight
+    const cut = posCur < CUT_AFTER + 1 !== posTarget < CUT_AFTER + 1;
+    if (cut) firstFrame = true;
+    nightK += ((nightOn ? 1 : 0) - nightK) * (reduced ? 1 : 1 - Math.exp(-dt * 2.6));
     posCur = firstFrame || reduced ? posTarget : posCur + (posTarget - posCur) * (1 - Math.exp(-dt * 5));
 
     if (!dragging) {
@@ -410,7 +429,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
       if (Math.abs(orbitVel) < 0.002) orbit += (0 - orbit) * Math.min(1, dt * (focused ? 0.4 : 1.1));
     }
     routePose(posCur, want);
-    const ph = phaseAt(posCur) % 1;
+    const ph = Math.min(1, phaseAt(posCur));
     const s = sky(ph);
 
     // focus on a clicked object
@@ -422,7 +441,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
       const dist = isPhone() ? 6.2 : 4.6 + focused.labelAt.y;
       focusPose.pos.copy(focusPose.look).addScaledVector(tmp, dist);
       focusPose.pos.y += 1.4;
-      framePose(focusPose, isPhone() ? 0 : -0.3, isPhone() ? 0.42 : 0);
+      framePose(focusPose, isPhone() ? 0 : focusX, isPhone() ? 0.42 : 0);
     }
     if (focusK > 0.001) {
       want.pos.lerp(focusPose.pos, ease(focusK));
@@ -438,8 +457,16 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
       camPose.pos.lerp(want.pos, k);
       camPose.look.lerp(want.look, k);
     }
+    if (nudgeT < 1) nudgeT = Math.min(1, nudgeT + dt / 1.1);
+    if (introT < 1) introT = Math.min(1, introT + dt / 1.5);
+    parts[0].root.position.y = ORIGINS[0].y - (1 - curveEase(introT)) * 11;
     parallax.lerp(mouse, 0.04);
     camera.position.copy(camPose.pos);
+    if (nudgeT < 1) {
+      tmp.subVectors(camPose.look, camPose.pos);
+      const out = nudgeT < 0.35 ? ease(nudgeT / 0.35) : 1 - curveEase((nudgeT - 0.35) / 0.65);
+      camera.position.addScaledVector(tmp, -0.16 * out);
+    }
     if (!reduced) {
       camera.position.x += parallax.x * 0.35;
       camera.position.y -= parallax.y * 0.2;
@@ -450,9 +477,8 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
     const top = `#${cTop.getHexString()}`;
     if (top !== lastTop) {
       lastTop = top;
-      host.style.setProperty("--sky-top", top);
-      host.style.setProperty("--sky-bot", `#${cBot.getHexString()}`);
-      host.dataset.night = s.night > 0.5 ? "1" : "0";
+      opts.sky.style.setProperty("--sky-top", top);
+      opts.sky.style.setProperty("--sky-bot", `#${cBot.getHexString()}`);
     }
     (scene.fog as Fog).color.copy(cBot);
     sun.color.copy(cSun);
@@ -461,6 +487,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
     hemi.color.copy(cTop).lerp(white, 0.5);
     const arc = ph * Math.PI * 2;
     tmp.set(Math.cos(arc + Math.PI) * -0.8, 0.25 + Math.sin(arc) * 0.35, -1).normalize();
+    orb.visible = currentWorld() === 2; // elsewhere it would sit on top of the type
     orb.position.copy(camera.position).addScaledVector(tmp, 170);
     orbMat.color.set(s.night > 0.5 ? 0xe8ecff : 0xfff1d0);
     sun.target.position.copy(camPose.look);
@@ -473,7 +500,8 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
     const cw = currentWorld();
     parts.forEach((p, i) => {
       const near = camera.position.distanceTo(ORIGINS[i]) < 55;
-      p.root.visible = camera.position.distanceTo(ORIGINS[i]) < 190;
+      // only this world and its neighbors, or far ones peek into the frame
+      p.root.visible = Math.abs(i - cw) <= 1 && !(cw === 0 && i === 1);
       if (i === cw && !dragging) {
         const stopIdx = ((Math.floor(posCur) % N) + N) % N;
         const target = STOPS[stopIdx].world === i ? SPIN_FOR[stopIdx] : undefined;
@@ -517,10 +545,24 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
 
     for (const c of clouds) {
       if (!reduced) c.position.x += dt * c.userData.sp;
-      if (c.position.x > 135) c.position.x = -35;
+      if (c.position.x > 135) c.position.set(-35, -13 + kit.rand() * 9, -14 - Math.abs(c.position.z) * 0.6);
+      // a cloud shrinks away before it can block the lens
+      const d = c.position.distanceTo(camera.position);
+      const near = Math.min(1, Math.max(0, (d - 15) / 9));
+      c.visible = near > 0;
+      c.scale.setScalar(c.userData.size * Math.max(0.001, near));
     }
 
     renderer.render(scene, camera);
+
+    // drop resolution once or twice if the GPU cannot keep up
+    slow += (raw - slow) * 0.04;
+    if (t - t0 > 2 && slow > 0.026 && ratio > 0.8) {
+      ratio = Math.max(0.75, ratio * 0.75);
+      slow = 0;
+      t0 = t;
+      resize();
+    }
   }
   frame();
 
@@ -528,7 +570,14 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
     setPos(p) {
       posTarget = p;
     },
-    focus(id) {
+    setNight(on) {
+      nightOn = on;
+    },
+    nudge() {
+      if (!reduced) nudgeT = 0;
+    },
+    focus(id, panX = 0) {
+      focusX = panX;
       focused = id ? kit.spots.find((s) => s.id === id || s.id === `${id}~walk`) ?? null : null;
       if (focused) tip.classList.remove("on");
     },
@@ -546,6 +595,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
     setPaused(p) {
       paused = p;
       if (!p) clock.getDelta();
+      slow = 0;
     },
     dispose() {
       disposed = true;

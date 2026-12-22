@@ -16,7 +16,6 @@ export interface TLayer {
 
 interface Props {
   title: string;
-  comp: string;
   layers: TLayer[];
   p: number;
   timecode: string;
@@ -28,7 +27,7 @@ interface Props {
   onPlay?(): void;
 }
 
-export default function Timeline({ title, comp, layers, p, timecode, ticks, onScrub, onLayer, onActive, playing, onPlay }: Props) {
+export default function Timeline({ title, layers, p, timecode, ticks, onScrub, onLayer, onActive, playing, onPlay }: Props) {
   const [offs, setOffs] = useState<Record<string, number>>({});
   const drag = useRef<{ id: string; x: number; orig: number; w: number; moved: boolean } | null>(null);
   const scrubbing = useRef(false);
@@ -100,13 +99,8 @@ export default function Timeline({ title, comp, layers, p, timecode, ticks, onSc
   return (
     <div className="tl">
       <div className="tl-bar">
-        <span className="ae-dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
         <span className="tl-title">{title}</span>
-        <span className="tl-comp">{comp}</span>
+        <span className="tl-hint">Drag the playhead, or move a clip</span>
         {moved && (
           <button type="button" className="tl-reset" onClick={() => setOffs({})}>
             Reset clips

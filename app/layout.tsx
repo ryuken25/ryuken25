@@ -1,26 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Newsreader, IBM_Plex_Mono } from "next/font/google";
+import { Bricolage_Grotesque, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { site, SITE_URL } from "@/data/content";
 
+// One family does everything: condensed and heavy for titles, normal width for
+// reading. The mono is only for timecodes in the two timelines.
 const display = Bricolage_Grotesque({
   subsets: ["latin"],
+  axes: ["opsz", "wdth"],
   variable: "--font-display",
-  display: "swap",
-});
-
-const serif = Newsreader({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-serif",
   display: "swap",
 });
 
 const mono = IBM_Plex_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: "400",
   variable: "--font-mono",
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -50,20 +47,19 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2eee4" },
-    { media: "(prefers-color-scheme: dark)", color: "#141311" },
-  ],
+  themeColor: "#191815",
+  viewportFit: "cover",
 };
 
-// Runs before paint so a saved theme never flashes the wrong colors.
-const themeScript = `document.documentElement.classList.add("js");try{var t=localStorage.getItem("wyna-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+// Runs before paint: settles the theme so nothing flashes, and marks that
+// scripts work (without them the page lays itself out as plain sections).
+const themeScript = `(function(d){d.classList.add("js");var t;try{t=localStorage.getItem("wyna-theme")}catch(e){}d.dataset.theme=t==="light"||t==="dark"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"})(document.documentElement)`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${display.variable} ${serif.variable} ${mono.variable}`}
+      className={`${display.variable} ${mono.variable}`}
       suppressHydrationWarning
     >
       <head>

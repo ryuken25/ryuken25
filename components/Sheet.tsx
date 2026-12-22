@@ -1,0 +1,78 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { Card } from "@/data/world";
+import { ArrowIcon } from "./BrandIcons";
+
+// Details for a clicked object or list row. Not modal: the scene stays usable.
+export default function Sheet({ card, onClose, onJump }: { card: Card | null; onClose(): void; onJump(hash: string): void }) {
+  const [shown, setShown] = useState<Card | null>(card); // keeps the text while it slides out
+  const title = useRef<HTMLHeadingElement>(null);
+  const back = useRef<HTMLElement | null>(null);
+  const box = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (card) setShown(card);
+  }, [card]);
+
+  useEffect(() => {
+    if (!card) return;
+    const from = document.activeElement as HTMLElement | null;
+    if (from && !box.current?.contains(from)) back.current = from;
+    title.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    const el = box.current;
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (el?.contains(document.activeElement)) back.current?.focus({ preventScroll: true });
+    };
+  }, [card, onClose]);
+
+  const c = card ?? shown;
+  return (
+    <aside className={`sheet${card ? " open" : ""}`} ref={box} aria-hidden={!card} aria-label={c?.name}>
+      {c && (
+        <>
+          <button type="button" className="x" onClick={onClose} aria-label="Close">
+            <span aria-hidden="true">×</span>
+          </button>
+          {c.img && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={c.img} alt={`Screenshot of ${c.name}`} width={1280} height={800} />
+          )}
+          <h2 ref={title} tabIndex={-1}>
+            {c.name}
+          </h2>
+          <p className="sheet-kind">{c.kind}</p>
+          {c.text.map((t) => (
+            <p key={t}>{t}</p>
+          ))}
+          {c.facts && (
+            <dl>
+              {c.facts.map((f) => (
+                <div key={f.k}>
+                  <dt>{f.k}</dt>
+                  <dd>{f.v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <div className="sheet-links">
+            {c.links.map((l) => (
+              <a key={l.href} className="go" href={l.href} target={l.href.startsWith("mailto") ? undefined : "_blank"} rel="noopener noreferrer">
+                {l.label}
+                <ArrowIcon size={14} />
+              </a>
+            ))}
+            {c.jump && (
+              <button type="button" className="textbtn" onClick={() => onJump(c.jump!.href)}>
+                {c.jump.label}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </aside>
+  );
+}
