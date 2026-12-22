@@ -31,7 +31,7 @@ import {
 } from "three";
 import type { Material, Object3D } from "three";
 import { C, Kit } from "./kit";
-import type { Spot } from "./kit";
+import type { Spot, View } from "./kit";
 import { buildHome } from "./home";
 import { buildWorks, worksPoses } from "./works";
 import { buildStory, storyPose } from "./story";
@@ -88,7 +88,34 @@ function drawsInSoftware(gl: WebGLRenderingContext | WebGL2RenderingContext) {
   return SOFTWARE_GL.test(name);
 }
 
+// A world that failed to build is left out. Its text is on the page anyway.
+function emptyWorld(): WorldPart {
+  const root = new Group();
+  const spin = new Group();
+  root.add(spin);
+  return { root, spin, update() {} };
+}
+
+// Never waits longer than this for something that may not answer.
+const atMost = (ms: number, p: Promise<unknown>) => Promise.race([p.catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
+
+/** Rejects, with nothing left behind on the page, when the scene cannot start. */
 export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): Promise<JourneyApi> {
+  const undo: (() => void)[] = [];
+  try {
+    return await start(host, tip, opts, undo);
+  } catch (e) {
+    console.warn("The 3D scene did not start:", e);
+    for (const f of undo.reverse()) {
+      try {
+        f();
+      } catch {}
+    }
+    throw e;
+  }
+}
+
+async function start(host: HTMLElement, tip: HTMLElement, opts: Opts, undo: (() => void)[]): Promise<JourneyApi> {
   const { reduced } = opts;
   const small = Math.min(window.innerWidth, window.innerHeight) < 600;
   const light = small || (navigator.hardwareConcurrency || 8) <= 4;
@@ -100,6 +127,10 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
   renderer.shadowMap.type = PCFSoftShadowMap;
   renderer.domElement.className = "j-canvas";
   host.appendChild(renderer.domElement);
+  undo.push(() => {
+    renderer.dispose();
+    renderer.domElement.remove();
+  });
 
   const scene = new Scene();
   scene.fog = new Fog(0xf6e7d6, 38, 130);
@@ -127,9 +158,19 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
 
   const kit = new Kit(25, shadows, !light);
   kit.loader.manager.onProgress = () => wake(300);
+  const view: View = { camera, width: 1, height: 1, pointer: { x: 0, y: 0, on: false } };
+  kit.view = view;
+  kit.wake = wake;
+  kit.prepare = (o) => atMost(4000, renderer.compileAsync(o, camera, scene));
   const parts: WorldPart[] = [];
   for (const build of [buildHome, buildWorks, buildStory, buildContact]) {
-    parts.push(build(kit, reduced, light));
+    try {
+      parts.push(build(kit, reduced, light));
+    } catch (e) {
+      if (build === buildHome) throw e; // no island, no scene
+      console.warn("One world is missing:", e);
+      parts.push(emptyWorld());
+    }
     await breathe();
   }
   parts.forEach((p, i) => {
@@ -326,6 +367,8 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
   function resize() {
     width = host.clientWidth || 1;
     height = host.clientHeight || 1;
+    view.width = width;
+    view.height = height;
     wake(400);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
@@ -335,6 +378,11 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
   }
   const ro = new ResizeObserver(resize);
   ro.observe(host);
+  undo.push(() => {
+    ro.disconnect();
+    disposed = true;
+    cancelAnimationFrame(raf);
+  });
   resize();
 
   function currentStop() {
@@ -374,6 +422,7 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
   const onMove = (e: PointerEvent) => {
     wake();
     mouse.set((e.clientX / width) * 2 - 1, (e.clientY / height) * 2 - 1);
+    view.pointer = { x: e.clientX, y: e.clientY, on: e.pointerType !== "touch" };
     if (down) {
       const dx = e.clientX - down.lastX;
       down.lastX = e.clientX;
@@ -402,14 +451,21 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
     dragging = false;
     if (!d || d.moved || performance.now() - d.t > 700) return;
     const s = pick(e.clientX, e.clientY);
-    if (s) opts.onPick(s.id);
-    else if (focused) opts.onPick(null);
+    if (s) {
+      opts.onPick(s.id);
+      s.onPick?.();
+    } else if (focused) opts.onPick(null);
   };
   const onLeave = () => {
     setHover(null);
     mouse.set(0, 0);
+    view.pointer.on = false;
   };
   function setHover(s: Spot | null) {
+    if (s !== hovered) {
+      hovered?.onHover?.(false);
+      s?.onHover?.(true);
+    }
     hovered = s;
     el.style.cursor = s ? "pointer" : "grab";
     if (!s) tip.classList.remove("on");
@@ -439,18 +495,48 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
     return { si: a.si + (b.si - a.si) * k, hi: a.hi + (b.hi - a.hi) * k, night: a.night + (b.night - a.night) * k };
   }
 
+  // ---------- a lost GPU context ----------
+  // The browser can take the context away (driver reset, too many tabs) and
+  // usually gives it back. three rebuilds everything then. Until that happens
+  // the canvas is blank, so the picture of the island stands in for it.
+  let lost = false;
+  const html = document.documentElement;
+  const wasSoft = html.classList.contains("soft");
+  function standIn(on: boolean) {
+    const home = on && currentWorld() === 0;
+    html.classList.toggle("soft", home || wasSoft);
+    html.classList.toggle("lit", on ? !home : true);
+  }
+  const onLost = () => {
+    lost = true;
+    setHover(null);
+    parts.forEach((p) => p.hide?.());
+    el.style.visibility = "hidden"; // browsers paint a white box with a sad face here
+    standIn(true);
+  };
+  const onRestored = () => {
+    lost = false;
+    el.style.visibility = "";
+    clock.getDelta();
+    standIn(false);
+    wake(2500);
+  };
+  el.addEventListener("webglcontextlost", onLost);
+  el.addEventListener("webglcontextrestored", onRestored);
+
   // ---------- loop ----------
   const clock = new Clock();
   const tmp = new Vector3();
   let t = 0;
   let t0 = 0;
   let raf = 0;
+  const broken = new Set<WorldPart>();
   let lastTop = "";
 
   function frame() {
     if (disposed) return;
     raf = requestAnimationFrame(frame);
-    if (paused) return;
+    if (paused || lost) return;
     const raw = clock.getDelta();
     if (calm && performance.now() > awakeUntil) return;
     const dt = Math.min(raw, 0.05);
@@ -580,7 +666,14 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
           p.spin.rotation.y += (0 - p.spin.rotation.y) * Math.min(1, dt * 1.2);
         }
       }
-      if (p.root.visible) p.update(t, dt, s.night, near);
+      if (!p.root.visible) return p.hide?.();
+      if (broken.has(p)) return;
+      try {
+        p.update(t, dt, s.night, near);
+      } catch (e) {
+        broken.add(p); // it stays on screen, standing still
+        console.warn("A world stopped moving:", e);
+      }
     });
 
     // hover lift and outline color
@@ -652,7 +745,7 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
   // at a time. The later worlds follow once the first one is on screen.
   const compile = async (i: number) => {
     parts.forEach((p, n) => (p.root.visible = n === i));
-    await renderer.compileAsync(scene, camera).catch(() => {});
+    await atMost(6000, renderer.compileAsync(scene, camera)); // a lost context never reports back
   };
   await compile(0);
   wake(400);
@@ -663,6 +756,10 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
       const to = lapped ? p + STOPS.length : p;
       if (to !== posTarget) wake(1500);
       posTarget = to;
+      if (lost) {
+        posCur = to; // no frames to move it along
+        standIn(true);
+      }
     },
     lap() {
       lapped = true;
@@ -695,6 +792,7 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
     },
     setPaused(p) {
       paused = p;
+      if (p) parts.forEach((x) => x.hide?.());
       if (!p) clock.getDelta();
       slow = 0;
     },
@@ -702,6 +800,9 @@ export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: O
       disposed = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
+      parts.forEach((p) => p.dispose?.());
+      el.removeEventListener("webglcontextlost", onLost);
+      el.removeEventListener("webglcontextrestored", onRestored);
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerup", onUp);

@@ -9,6 +9,8 @@ import {
   ConeGeometry,
   CylinderGeometry,
   Group,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshToonMaterial,
@@ -26,6 +28,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Object3D } from "three";
 import { C, Kit } from "./kit";
 import { add, book, catModel, detail, easel, filmCamera, lathe, mailbox, paperLantern, rbox, roof, stick } from "./models";
+import { addTirta } from "./tirta";
 import type { WorldPart } from "./types";
 
 export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart {
@@ -38,9 +41,8 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
 
   // nothing grows through the things that stand here
   const at = (angle: number, r: number, size: number): [number, number, number] => [Math.sin(angle) * r, Math.cos(angle) * r, size];
-  island.add(
-    kit.island(5, 4.4, C.grass, [at(-2.35, 2.35, 1.85), at(0.18, 2.4, 1.15), at(0.62, 2.6, 0.5), at(0.12, 3.5, 0.5), at(2.4, 2.5, 0.6), at(1.62, 3.3, 0.4), at(0.98, 3.45, 0.35), at(-1.25, 3.35, 0.7), at(3.15, 3.1, 0.65), at(-0.55, 3.75, 0.25)])
-  );
+  const ground = kit.island(5, 4.4, C.grass, [at(-2.35, 2.35, 1.85), at(0.18, 2.4, 1.15), at(0.62, 2.6, 0.5), at(0.12, 3.5, 0.5), at(2.4, 2.5, 0.6), at(1.62, 3.3, 0.4), at(0.98, 3.45, 0.35), at(-1.25, 3.35, 0.7), at(3.15, 3.1, 0.65), at(-0.55, 3.75, 0.25)]);
+  island.add(ground);
 
   // little floating rocks below
   const floaters: Object3D[] = [];
@@ -169,50 +171,20 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
     puffs.push(m);
   }
 
-  // --- Clay figure (Emang Sengaja) being filmed ---
-  const clay = spot("clay", 2.4, 2.5, 1.3);
-  const clayBody = new Group();
-  {
-    const body = kit.outlined(new CapsuleGeometry(0.3, 0.32, 14, 32), mat(C.clay), clay.outline);
-    body.position.y = 0.46;
-    clayBody.add(body);
-    kit.hit(clay, body.children[0]);
-    for (const x of [-0.11, 0.11]) {
-      const eye = new Mesh(new SphereGeometry(0.045, 18, 14), mat(C.ink));
-      eye.position.set(x, 0.62, 0.27);
-      clayBody.add(eye);
-    }
-    // stubby arms and feet
-    for (const x of [-1, 1]) {
-      const arm = kit.outlined(new CapsuleGeometry(0.07, 0.16, 8, 18), mat(C.clay), clay.outline);
-      arm.position.set(x * 0.33, 0.42, 0.06);
-      arm.rotation.z = x * 0.7;
-      clayBody.add(arm);
-      const foot = kit.outlined(new SphereGeometry(0.11, 20, 14), mat(0xd98a7a), clay.outline);
-      foot.scale.set(1, 0.6, 1.25);
-      foot.position.set(x * 0.14, 0.05, 0.09);
-      clayBody.add(foot);
-    }
-    const smile = new Mesh(new TorusGeometry(0.05, 0.011, 8, 18, Math.PI), mat(C.ink));
-    smile.position.set(0, 0.555, 0.292);
-    smile.rotation.z = Math.PI;
-    clayBody.add(smile);
-    clay.group.add(clayBody);
-    const ball = part(clay, new SphereGeometry(0.17, 28, 20), mat(C.clayYellow));
-    ball.position.set(0.52, 0.13, 0.18);
-    ball.scale.y = 0.75;
-    const ball2 = part(clay, new SphereGeometry(0.11, 24, 18), mat(0x9bc3a6));
-    ball2.position.set(-0.45, 0.09, 0.3);
-    ball2.scale.y = 0.75;
-  }
+  // --- Tirta (Emang Sengaja), being filmed on the front lawn ---
+  const TIRTA = { angle: 0.56, r: 4.05, facing: 0.1 };
+  const star = spot("tirta", TIRTA.angle, TIRTA.r, 1.3);
+  star.group.rotation.y = TIRTA.facing;
+  clearing(ground, star.group.position, 0.5);
+  const tirta = addTirta(kit, star, reduced);
 
-  // --- Camera on a tripod, aimed at the clay figure (Mellogang) ---
+  // --- Camera on a tripod, aimed at Tirta (Mellogang) ---
   const cam = spot("camera", 1.62, 3.3, 1.5);
   const film = filmCamera(kit, cam);
   const recLight = film.rec;
   cam.group.add(film.group);
   {
-    const target = new Vector3(Math.sin(2.4) * 2.5, 0, Math.cos(2.4) * 2.5);
+    const target = star.group.position;
     const from = cam.group.position.clone();
     cam.group.rotation.y = Math.atan2(target.x - from.x, target.z - from.z);
   }
@@ -349,15 +321,15 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
     root,
     spin,
     autoSpin: true,
+    hide: tirta.hide,
+    dispose: tirta.dispose,
     update(t, dt, night, near) {
       windowGlow.opacity = Math.max(0.12, Math.min(1, night * 1.4));
       flyMat.opacity = night;
-      if (!near) return;
+      if (!near) return tirta.hide();
       drawScreen(reduced ? 0 : t);
+      tirta.update(dt);
       if (reduced) return;
-      const sq = Math.sin(t * 3.2);
-      clayBody.scale.set(1 - sq * 0.05, 1 + sq * 0.08, 1 - sq * 0.05);
-      clayBody.rotation.y = Math.sin(t * 0.9) * 0.4;
       tail.rotation.y = Math.sin(t * 2.1) * 0.35;
       recLight.color.setHex(Math.sin(t * 5) > 0 ? 0xff3b30 : 0x5a1a17);
       box.pose(mail.hover);
@@ -387,6 +359,21 @@ export function buildHome(kit: Kit, reduced: boolean, light: boolean): WorldPart
       floaters.forEach((f) => (f.position.y = f.userData.base + Math.sin(t * f.userData.speed + f.userData.base) * 0.2));
     },
   };
+}
+
+// Flattens the grass, pebbles and flowers around one place. Done after planting,
+// so the seeded random gives every other object the shape it always had.
+function clearing(ground: Object3D, at: Vector3, r: number) {
+  const m = new Matrix4();
+  ground.traverse((o) => {
+    const im = o as InstancedMesh;
+    if (!im.isInstancedMesh) return;
+    for (let i = 0; i < im.count; i++) {
+      im.getMatrixAt(i, m);
+      const e = m.elements;
+      if (e[13] > 0.3 && Math.hypot(e[12] - at.x, e[14] - at.z) < r) im.setMatrixAt(i, m.makeScale(0, 0, 0));
+    }
+  });
 }
 
 // A quick doodle of Logi: round head, antenna, dot eyes, a smile.

@@ -1,7 +1,7 @@
 // What every clickable thing in the 3D worlds opens. Keep copy plain, no em dashes.
 import { about, credentials, edits, experience, projects, site, stack, statusLabel } from "./content";
 
-export type SpotId = "farm" | "warkop" | "camera" | "clay" | "cat" | "phone" | "books" | "mail";
+export type SpotId = "farm" | "warkop" | "camera" | "tirta" | "cat" | "phone" | "books" | "mail";
 
 export interface WorldSpot {
   id: SpotId;
@@ -42,8 +42,8 @@ export const worldSpots: WorldSpot[] = [
     jump: { label: "See the edit timeline", href: "#edits", clip: "mellogang-vfx" },
   },
   {
-    id: "clay",
-    object: "The clay guy",
+    id: "tirta",
+    object: "Tirta",
     name: "Emang Sengaja",
     kind: "TikTok, 3D clay animation",
     text: "Clay-style 3D animation I make with my partner. Each episode asks why an everyday object is made the way it is.",
