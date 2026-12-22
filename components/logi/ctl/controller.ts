@@ -30,6 +30,7 @@ const DEG = { sheet: 440, wide: "(min-width: 1100px), (min-width: 760px) and (or
 interface Goal {
   a: Anchor;
   s: Slot;
+  then?: number; // expected window y on arrival
 }
 interface Deps {
   actor: LogiActor;
@@ -74,6 +75,7 @@ export class Controller {
   private audio: LogiAudio | null = null;
   private act: Act | null = null;
   private grounded = false;
+  private flying = false; // in the air on purpose, also for a hop between two letters
   private lift = 0; // px he hangs below his surface
   private g: number | null = null; // smoothed height of the surface under the element's top
   private vx = 0; // of his own legs or flight, px/s
@@ -220,6 +222,7 @@ export class Controller {
     const dock = this.page.querySelector<HTMLElement>(".dock")?.offsetHeight ?? 58;
     this.H = vw >= 1100 ? Math.round(clamp(vh * 0.145, 104, 140)) : vw >= 760 ? 100 : 76;
     this.room = { vw, vh, floor: vh - dock, H: this.H, right: vw };
+    this.layer.style.height = `${this.page.offsetHeight}px`;
     this.actor.setHeight(this.H);
     const b = this.actor.layout(this.H);
     this.actor.el.style.translate = `${-b.footX}px ${-b.footY}px`;
@@ -480,6 +483,7 @@ export class Controller {
     this.destId = null;
     this.vx = 0;
     this.lift = 0;
+    this.flying = false;
   }
   private clip(name: string, power?: number, loop?: boolean) {
     this.actor.play(name, { facing: this.face, power, loop });
@@ -498,8 +502,9 @@ export class Controller {
   }
 
   // ---------- where to ----------
-  private screenY(a: Anchor, x: number) {
-    return this.anchors.topOf(a, window.scrollY, this.room.floor) + this.anchors.ground(a, x, this.H);
+  /** window y of a surface at x, now or `ahead` px of scroll later */
+  private screenY(a: Anchor, x: number, ahead = 0) {
+    return this.anchors.topOf(a, window.scrollY + ahead, this.room.floor) + this.anchors.ground(a, x, this.H);
   }
   /** may he stay here */
   private stays(a: Anchor) {
@@ -508,18 +513,26 @@ export class Controller {
     if (a.frame && this.anchors.gone(a.frame, window.scrollY, vh)) return false;
     if (this.overlay.cleared && a.frame?.sticky) return false;
     if (this.x > this.room.right - this.H * 0.3) return false;
-    const y = this.screenY(a, this.x);
-    return y > this.H * 0.8 && y < floor + this.H * 0.3;
+    // leaves a moment before the surface does
+    const y = this.screenY(a, this.x, clamp(this.vel.v * 0.32, -0.45, 0.45) * vh);
+    return y > this.H * 0.75 && y < floor + this.H * 0.3;
   }
   private fits(a: Anchor, near?: number): Goal | null {
     const { vh, floor } = this.room;
-    if (a.frame && this.anchors.gone(a.frame, window.scrollY, vh)) return null;
+    const ahead = clamp(this.vel.v * (this.airTime() + 0.1), -1, 1) * vh;
+    if (a.frame && this.anchors.gone(a.frame, window.scrollY + ahead, vh)) return null;
     const s = this.anchors.slot(a, this.room, { near });
     if (!s) return null;
     const y = this.screenY(a, s.x);
-    const lead = this.vel.v * vh * 0.35; // where it will be when he lands
-    if (y < this.H * 1.05 + 4 || y > Math.min(floor - 4, vh * 0.88) || y - lead < this.H * 0.8) return null;
-    return { a, s };
+    const then = this.screenY(a, s.x, ahead); // where it will be when he lands
+    if (then < this.H * 1.05 + 4 || then > Math.min(floor - 4, vh * 0.88)) return null;
+    // it may still be below the window (or above), but not far
+    if (y < -vh * 0.5 || y > floor + vh * 0.6) return null;
+    return { a, s, then };
+  }
+  /** the longest a jump may take: shorter when the page is moving */
+  private airTime() {
+    return 0.86 - 0.34 * clamp((this.vel.speed - SLOW) / 1.1, 0, 1);
   }
   private focus() {
     const { vh } = this.room;
@@ -535,15 +548,14 @@ export class Controller {
       }
     }
     const st = this.focus();
-    const ideal = this.vel.dir > 0 ? 0.62 : 0.45;
-    const kind = { panel: 0, tl: 0, lead: 0, shot: 0.06, text: 0.16, box: 0.3, dock: 9 };
+    const ideal = this.vel.dir > 0 ? 0.62 + Math.min(0.16, this.vel.speed * 0.2) : 0.42;
+    const kind = { panel: 0, tl: 0, lead: 0, shot: 0.06, text: 0.16, line: 0.7, box: 0.3, dock: 9 };
     let best: Goal | null = null;
     let cost = Infinity;
     for (const a of this.anchors.list) {
       const g = this.fits(a);
       if (!g) continue;
-      const y = this.screenY(a, g.s.x);
-      const c = Math.abs(y / this.room.vh - ideal) + kind[a.kind] + (a.station === st ? 0 : 2);
+      const c = Math.abs(g.then! / this.room.vh - ideal) + kind[a.kind] + (a.station === st ? 0 : 2);
       if (c < cost) (cost = c), (best = g);
     }
     return best;
@@ -571,7 +583,7 @@ export class Controller {
       this.start(this.panic(), FORCED);
       return;
     }
-    if (this.prio >= MOVE) return;
+    if (this.prio >= MOVE || this.flying) return;
 
     if (!this.cur || !this.grounded) {
       if (hurry) return;
@@ -632,6 +644,9 @@ export class Controller {
     this.wasHome = false;
   }
   private wasHome = false;
+  private quiet = 0; // seconds of calm scrolling
+  private inDoc = false;
+  private moved = "";
   private dt = 0;
 
   // ---------- acts ----------
@@ -776,7 +791,8 @@ export class Controller {
   /** from one surface to the next: run up, spring, fly, land */
   private *go(g: Goal, late: boolean): Act {
     this.destId = g.a.id;
-    this.hush();
+    // a sentence just begun may finish on the way, if nobody is in a hurry
+    if (this.vel.speed > SLOW || g.a.station !== this.cur?.station) this.hush();
     const from = this.cur!;
     const dx = g.s.x - this.x;
     if (Math.abs(dx) > this.H * 0.2) this.face = dx > 0 ? 1 : -1;
@@ -788,9 +804,11 @@ export class Controller {
       yield* this.sleepFor(0.24);
     } else {
       const quick = this.vel.speed > SLOW;
-      const reach = this.H * (quick ? RUN_V * 0.28 : WALK_V * 0.5);
+      if (this.vel.speed < 0.7) {
+      const reach = this.H * (quick ? RUN_V * 0.2 : WALK_V * (this.vel.speed > 0.05 ? 0.25 : 0.6));
       const edge = this.anchors.slot(from, this.room, { near: this.x + clamp(dx, -reach, reach) });
       if (edge && Math.abs(edge.x - this.x) > this.H * 0.25) yield* this.walk(edge.x, quick);
+      }
     }
     const again = this.find(this.destId ?? g.a.id);
     const now = (again && this.fits(again, this.x)) || this.choose();
@@ -834,6 +852,7 @@ export class Controller {
   /** a ballistic arc to a surface that may itself be moving */
   private *flight(g: Goal, o: { prep?: boolean; hop?: boolean; drop?: boolean; clip?: string; quiet?: boolean } = {}): Act {
     const H = this.H;
+    const { vh } = this.room;
     const grav = GRAVITY * H;
     if (o.prep && this.grounded) {
       this.set("ANTICIPATE");
@@ -864,7 +883,7 @@ export class Controller {
         v0 = -Math.sqrt(2 * gy * (y0 - top));
       }
       let T = (-v0 + Math.sqrt(Math.max(0, v0 * v0 + 2 * gy * (y1 - y0)))) / gy;
-      const most = hang ? 0.62 : 0.86;
+      const most = hang ? Math.min(0.62, this.airTime()) : this.airTime();
       if (T > most) {
         // same arc, played faster
         const k = T / most;
@@ -874,11 +893,12 @@ export class Controller {
       }
       T = Math.max(T, 0.16);
       this.grounded = false;
+      this.flying = true;
       this.cur = null;
       this.set(hang ? "CLIMB" : o.drop || y1 > y0 + 1.5 * H ? "FALL" : "JUMP");
       if (!o.quiet) this.sfx(y1 - y0 > 3 * H ? moveSfx.fall : moveSfx.jump, o.hop ? 0.3 : 0.7);
-      const splat = !o.hop && !hang && this.y < aim - 1.5 * H && tour[a.station]?.arrive === "splat" && this.once(`${a.station}:splat`);
-      this.clip(o.clip ?? (splat || this.state === "PANIC" ? "panic" : "air"));
+      const clumsy = !o.hop && !hang && this.y < aim - 1.2 * H && tour[a.station]?.arrive === "splat" && !this.seen.has(`${a.station}:splat`);
+      this.clip(o.clip ?? (clumsy || this.state === "PANIC" ? "panic" : "air"));
       let t = 0;
       let lost: Goal | null | undefined;
       while (t < T) {
@@ -892,7 +912,7 @@ export class Controller {
         }
         a = live;
         const target = this.screenY(a, s.x) + hang;
-        if (!o.hop && k < 0.7 && (target < H * 0.75 || target > this.room.floor + H * 1.5)) {
+        if (!o.hop && k < 0.7 && (target < H * 0.75 || target > this.room.floor + vh * 0.7)) {
           // the page has moved on: aim for what is there now
           lost = this.choose();
           break;
@@ -914,13 +934,15 @@ export class Controller {
       this.vx = this.vy = 0;
       this.cur = a;
       this.grounded = true;
+      this.flying = false;
       this.g = this.anchors.ground(a, this.x, H);
       this.lift = hang;
       this.destId = null;
       if (hang) return void (yield* this.pullUp(climb));
       if (o.hop) return;
       this.arrived(a);
-      yield* this.landing(clamp((impact - 5) / 16, 0, 1), splat);
+      // flat on his face only when there is time to see it
+      yield* this.landing(clamp((impact - 5) / 16, 0, 1), clumsy && this.vel.speed < SLOW * 0.7 && this.once(`${a.station}:splat`));
       return;
     }
   }
@@ -953,6 +975,7 @@ export class Controller {
     this.set("LAND");
     this.sfx(power > 0.5 ? moveSfx.landHeavy : moveSfx.landSoft, 0.4 + power * 0.6);
     if (splat) {
+      this.prio = REACT;
       yield* this.done("splat");
       yield* this.done("getUp");
       this.set("RECOVER");
@@ -994,7 +1017,7 @@ export class Controller {
       this.y = y;
       this.vx = Math.cos(t * 3.1) * this.H * 0.8;
       this.vy = this.vel.v * vh * 0.5;
-      if (t < 0.35 || this.vel.speed > NORMAL * 0.8) continue;
+      if (t < 0.35 || this.vel.speed > 0.9) continue;
       const g = this.choose();
       if (g) {
         this.vy = 3 * this.H;
@@ -1075,7 +1098,6 @@ export class Controller {
     return null;
   }
   private *station(): Act {
-    let quiet = 0;
     for (;;) {
       if (!this.cur) return;
       if (this.state !== "IDLE" || this.actor.clip !== "idle") {
@@ -1084,7 +1106,6 @@ export class Controller {
       }
       const dt = yield;
       const v = this.vel;
-      quiet = v.speed < SLOW * 1.6 ? quiet + dt : 0;
 
       // the first scroll away from the name
       if (this.cur.station === "island" && v.run > 0.02 && v.dir > 0 && this.once("lookDown")) {
@@ -1097,11 +1118,10 @@ export class Controller {
         const s = p && this.anchors.slot(this.cur, this.room, { near: p.left });
         if (s && Math.abs(s.x - this.x) > this.H * 0.45) {
           yield* this.walk(s.x, Math.abs(s.x - this.x) > this.H * 1.5);
-          quiet = 0;
           continue;
         }
       }
-      if (quiet < 0.35 || this.bubbles.logi.up) continue;
+      if (this.quiet < 0.35 || this.bubbles.logi.up || this.leaves() < 1.3) continue;
 
       if (this.tirta && this.cur.station === "island" && !this.next() && !this.seen.has("tirta")) {
         yield* this.meet();
@@ -1110,7 +1130,6 @@ export class Controller {
       const n = this.next();
       if (n) {
         yield* this.beat(...n);
-        quiet = 0;
         continue;
       }
       if (this.idleFor() > this.idleAfter && !this.overlay.sheet) {
@@ -1123,6 +1142,12 @@ export class Controller {
         yield* this.done(Math.random() < 0.5 ? "glasses" : "lookDown");
       }
     }
+  }
+  /** seconds this surface stays useful at the present speed */
+  private leaves() {
+    const v = this.vel.v * this.room.vh;
+    if (!v || !this.cur || (this.cur.frame?.sticky && Math.abs(this.anchors.frameTop(this.cur.frame, window.scrollY)) < 1)) return 9;
+    return v > 0 ? (this.y - this.H * 0.75) / v : (this.room.floor - this.y) / -v;
   }
   private idleFor = () => (performance.now() - this.lastInput) / 1000;
 
@@ -1213,10 +1238,12 @@ export class Controller {
     this.raf = 0;
     const t0 = this.stats ? performance.now() : 0;
     const dt = this.last ? clamp((now - this.last) / 1000, 0.001, 0.1) : 0.016;
+    const real = this.last ? clamp((now - this.last) / 1000, 0.004, 1) : 0.016; // a long frame is not a fast scroll
     this.last = now;
     this.dt = dt;
     const { vh } = this.room;
-    this.vel.update(window.scrollY, vh, dt);
+    this.vel.update(window.scrollY, vh, real);
+    this.quiet = this.vel.speed < SLOW * 1.6 ? this.quiet + dt : 0;
     this.rush *= Math.exp(-dt / 25);
     if (this.vel.jumped && this.shown && !this.travel) {
       // a hash link or a restored position: he was never on the way
@@ -1239,7 +1266,16 @@ export class Controller {
     }
 
     if (this.visible) {
-      this.body.style.transform = `translate3d(${this.x.toFixed(1)}px,${this.y.toFixed(1)}px,0)`;
+      // On a surface that scrolls he belongs to the document, so the compositor carries both and his feet cannot
+      // lag behind. On a stuck one, and in the air, he belongs to the window.
+      const f = this.grounded ? this.cur?.frame : null;
+      const doc = !!f && (!f.sticky || Math.abs(this.anchors.frameTop(f, window.scrollY)) > 1);
+      if (doc !== this.inDoc) {
+        this.inDoc = doc;
+        this.body.style.position = doc ? "absolute" : "fixed";
+      }
+      const move = `translate3d(${this.x.toFixed(1)}px,${(this.y + (doc ? window.scrollY : 0)).toFixed(1)}px,0)`;
+      if (move !== this.moved) this.body.style.transform = this.moved = move;
       this.actor.setMotion({ vx: this.vx / this.H, vy: this.grounded ? (this.lift ? this.vy / this.H : 0) : this.vy / this.H, grounded: this.grounded && !this.lift });
       const p = this.pointer;
       const near = p && now - p.t < 5000 && this.prio === CALM ? { x: (p.x - this.x) / this.H, y: (p.y - this.y) / this.H + 0.79 } : null;
@@ -1248,7 +1284,7 @@ export class Controller {
     } else this.alive = false;
 
     const room = (): BubbleRoom => ({ w: this.room.vw, floor: this.room.floor, right: this.room.right, head: this.H * 0.3, boxes: this.anchors.boxesOnScreen(window.scrollY, vh) });
-    const b1 = this.bubbles.logi.update(dt, room);
+    const b1 = this.bubbles.logi.update(dt, room, this.inDoc, !this.grounded);
     const b2 = this.bubbles.tirta.update(dt, room);
 
     if (this.stats) {

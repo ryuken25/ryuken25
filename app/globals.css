@@ -1112,16 +1112,16 @@ dt {
 }
 
 /* ---------- Logi: one layer over the page, under the sheet, the motion editor, the dock and the loader ---------- */
+/* as tall as the page (set in the controller): what rides on a scrolling surface sits in the document, the rest is fixed */
 .logi {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: 0 0 auto;
   z-index: 5;
-  overflow: hidden;
+  overflow: clip;
   pointer-events: none;
-  contain: strict;
 }
 .logi-body {
-  position: absolute;
+  position: fixed;
   left: 0;
   top: 0;
   width: 0;
@@ -1141,7 +1141,7 @@ dt {
   -webkit-tap-highlight-color: transparent;
 }
 .logi-say {
-  position: absolute;
+  position: fixed;
   left: 0;
   top: 0;
   width: max-content;
@@ -1184,6 +1184,11 @@ dt {
   }
 }
 
+/* the reduced motion rule turns every style change into a 1 ms transition, a frame late for his feet */
+.logi-body,
+.logi-say {
+  transition-property: none !important;
+}
 /* his switch in the dock */
 .logi-menu {
   position: relative;

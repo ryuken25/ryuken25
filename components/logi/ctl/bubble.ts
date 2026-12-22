@@ -87,6 +87,7 @@ export class Bubble {
   private age = 0;
   private boil = -1;
   private lost = 0;
+  private moved = "";
 
   constructor(who: Who, layer: HTMLElement, private still: () => boolean) {
     this.el.className = `logi-say by-${who}`;
@@ -130,6 +131,7 @@ export class Bubble {
     const tries: [number, number][] = [];
     for (const k of [0.5, 0.25, 0.75, 0.08, 0.92]) tries.push([-w * k, -hd - TAIL - h]);
     for (const y of [-0.75, -0.35, -1.1]) tries.push([hd + TAIL, h * y], [-hd - TAIL - w, h * y]);
+    for (const y of [2, 0.55 * hd, 1.1 * hd, 1.7 * hd]) tries.push([-hd - TAIL - w, y], [hd + TAIL, y]);
     for (const k of [0.2, 0.8]) tries.push([-w * k, -hd - TAIL - h * 1.9]);
     let best = Infinity;
     for (const [i, [dx, dy]] of tries.entries()) {
@@ -143,7 +145,7 @@ export class Bubble {
       for (const b of room.boxes) {
         const ix = Math.min(x + w + 5, b.x1) - Math.max(x - 5, b.x0);
         const iy = Math.min(y + h + 5, b.y1) - Math.max(y - 5, b.y0);
-        if (ix > 0 && iy > 0) cost += ((ix * iy) / (w * h)) * (b.soft ? 0.5 : 3) + (b.soft ? 0.04 : 0.4);
+        if (ix > 0 && iy > 0) cost += ((ix * iy) / (w * h)) * (b.soft ? 0.5 : 3) + (b.soft ? 0.04 : 1);
       }
       if (cost < best) {
         best = cost;
@@ -155,7 +157,7 @@ export class Bubble {
   }
 
   /** returns true while there is something to draw */
-  update(dt: number, room: () => BubbleRoom): boolean {
+  update(dt: number, room: () => BubbleRoom, inDoc = false, flying = false): boolean {
     if (!this.up || !this.say) return false;
     const a = this.say.anchor();
     if (!a) {
@@ -173,7 +175,7 @@ export class Bubble {
       return false;
     }
     let fresh = false;
-    if (!this.placed || Math.hypot(a.x - this.at.x, a.y - this.at.y) > 40) {
+    if (!this.placed || (!flying && Math.hypot(a.x - this.at.x, a.y - this.at.y) > 40)) {
       const r = room();
       this.place(a, r);
       this.at = { ...a };
@@ -181,7 +183,11 @@ export class Bubble {
     }
     const x = a.x + this.dx;
     const y = a.y + this.dy;
-    this.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+    const move = `${x.toFixed(1)}px ${(y + (inDoc ? window.scrollY : 0)).toFixed(1)}px`;
+    if (move !== this.moved) {
+      this.el.style.position = inDoc ? "absolute" : "fixed";
+      this.el.style.translate = this.moved = move; // the property, so the pop can scale on top of it
+    }
     // tail tip: towards the head, stopping short of it
     const cx = Math.min(this.w, Math.max(0, -this.dx));
     const cy = Math.min(this.h, Math.max(0, -this.dy));

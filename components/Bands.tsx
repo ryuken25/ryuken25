@@ -17,7 +17,7 @@ function Band({ p, first }: { p: Project; first: boolean }) {
           <span>{p.name}</span>
         </h3>
         <div className="band-text">
-          <p className="band-line">{p.line}</p>
+          <p className="band-line" data-logi-ground="line" data-logi-side="0.95">{p.line}</p>
           {p.notes.map((n) => (
             <p key={n}>{n}</p>
           ))}

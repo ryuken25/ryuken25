@@ -22,7 +22,8 @@ interface Frame {
   h: number;
   boxes: Box[];
 }
-export type Kind = "text" | "box" | "lead" | "panel" | "shot" | "tl" | "dock";
+/** line: the first words under a picture, the last resort on phones; there he may cover the edge of the picture */
+export type Kind = "text" | "line" | "box" | "lead" | "panel" | "shot" | "tl" | "dock";
 export interface Slot {
   x: number;
   rough: number; // px between what the left and the right foot stand on
@@ -119,7 +120,7 @@ export class Anchors {
     }
     this.dock.x1 = room.vw;
     this.dock.slots = [];
-    for (let x = room.H * 0.5; x < room.vw - room.H * 0.5; x += 8) this.dock.slots.push({ x, rough: 0 });
+    for (let x = room.H * 0.5; x < room.vw - room.H * 0.5; x += 6) this.dock.slots.push({ x, rough: 0 });
   }
 
   private frame(el: HTMLElement, sy: number) {
@@ -174,11 +175,11 @@ export class Anchors {
       station: f.station, kind, el, frame: f, y: r.top - top, x0: r.left, x1: r.right,
       side: Number(el.dataset.logiSide ?? 0.8), edge: "logiEdge" in el.dataset, flat: 0, ink: null, slots: [],
     };
-    if (kind === "text" || (kind === "lead" && !painted)) {
-      const src = kind === "text" ? el : (el.querySelector("p") as HTMLElement);
+    if (kind === "text" || kind === "line" || (kind === "lead" && !painted)) {
+      const src = kind !== "lead" ? el : (el.querySelector("p") as HTMLElement);
       const ink = letters(src);
       if (!ink?.length) return null;
-      const dy = kind === "text" ? 0 : src.getBoundingClientRect().top - r.top;
+      const dy = kind !== "lead" ? 0 : src.getBoundingClientRect().top - r.top;
       const high = Math.min(...ink.map((c) => c.y));
       // on small type the bumps are smaller than his shoes
       if (parseFloat(getComputedStyle(src).fontSize) < room.H * 0.4) a.flat = high + dy - 2;
@@ -194,7 +195,9 @@ export class Anchors {
       const g = this.ground(a, x, room.H);
       const y1 = a.y + g - 3;
       const y0 = a.y + g - room.H * 1.04;
-      const hit = f.boxes.some((b) => b.el !== el && !b.el!.contains(el) && !(kind === "lead" && el.contains(b.el!)) && b.y1 > y0 && b.y0 < y1 && b.x1 > x - half && b.x0 < x + half);
+      // where the screen sticks, his head has to fit above the surface
+      if (f.sticky && y0 < 0) continue;
+      const hit = f.boxes.some((b) => b.el !== el && !b.el!.contains(el) && !(kind === "lead" && el.contains(b.el!)) && b.y1 > (kind === "line" && b.soft ? y1 - room.H * 0.4 : y0) && b.y0 < y1 && b.x1 > x - half && b.x0 < x + half);
       if (!hit) a.slots.push({ x, rough: a.ink ? this.rough(a, x, foot) : 0 });
     }
     return a;
