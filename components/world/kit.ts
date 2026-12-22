@@ -3,7 +3,7 @@
 
 import {
   BackSide,
-  BoxGeometry,
+  BufferAttribute,
   BufferGeometry,
   CanvasTexture,
   Color,
@@ -12,11 +12,12 @@ import {
   DataTexture,
   IcosahedronGeometry,
   InstancedMesh,
+  LatheGeometry,
   Matrix4,
   Quaternion,
   SphereGeometry,
   TorusGeometry,
-  DodecahedronGeometry,
+  DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -30,10 +31,12 @@ import {
   TextureLoader,
   UniformsLib,
   UniformsUtils,
+  Vector2,
   Vector3,
 } from "three";
 import type { Material, Object3D } from "three";
-import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export const C = {
   ink: 0x191815,
@@ -88,6 +91,7 @@ export class Kit {
   private hullCache = new WeakMap<BufferGeometry, BufferGeometry>();
   glowMats: MeshBasicMaterial[] = [];
   spots: Spot[] = [];
+  trees: Group[] = []; // the engine tucks one away when it stands in front of a picked object
   hitTargets: Object3D[] = [];
   loader = new TextureLoader();
   // next/font renames the family, so read the real name for text drawn on signs
@@ -95,11 +99,11 @@ export class Kit {
   textures: Texture[] = [];
   shadows: boolean;
 
-  constructor(seed: number, shadows: boolean) {
+  constructor(seed: number, shadows: boolean, public fine: boolean) {
     this.rand = rng(seed);
     this.shadows = shadows;
-    const data = new Uint8Array([70, 70, 70, 255, 160, 160, 160, 255, 255, 255, 255, 255]);
-    this.ramp = new DataTexture(data, 3, 1, RGBAFormat);
+    const data = new Uint8Array([104, 170, 226, 255].flatMap((v) => [v, v, v, 255]));
+    this.ramp = new DataTexture(data, 4, 1, RGBAFormat);
     this.ramp.minFilter = NearestFilter;
     this.ramp.magFilter = NearestFilter;
     this.ramp.generateMipmaps = false;
@@ -205,6 +209,24 @@ export class Kit {
     return t;
   }
 
+  // A soft round dot, so points are not drawn as squares.
+  private dotTex: CanvasTexture | null = null;
+  dot() {
+    if (this.dotTex) return this.dotTex;
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const x = c.getContext("2d")!;
+    const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, "#fff");
+    g.addColorStop(0.45, "#fff");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = g;
+    x.fillRect(0, 0, 32, 32);
+    this.dotTex = new CanvasTexture(c);
+    this.textures.push(this.dotTex);
+    return this.dotTex;
+  }
+
   // Canvas texture with text, for signs and labels.
   textTexture(
     lines: string[],
@@ -217,7 +239,7 @@ export class Kit {
     c.height = h;
     const x = c.getContext("2d")!;
     x.fillStyle = opts.bg ?? "#f2eee4";
-    x.fillRect(0, 0, w, h);
+    if (opts.bg !== "none") x.fillRect(0, 0, w, h);
     x.fillStyle = opts.fg ?? "#191815";
     const size = opts.size ?? 56;
     x.font = `${opts.font ?? "700"} ${size}px ${this.face}, "Helvetica Neue", Arial, sans-serif`;
@@ -234,126 +256,250 @@ export class Kit {
     return t;
   }
 
-  // A floating island: a soft grassy top with a rounded lip, layered soil,
-  // a craggy rock underside with hanging stones, and grass, pebbles and
-  // flowers scattered on top (instanced, so they stay cheap).
-  island(radius: number, depth = radius * 0.9, top = C.grass) {
+  // A floating island: a grassy top with an uneven coast and a rounded lip,
+  // layered soil, a ledged rock underside with hanging stones, and grass,
+  // pebbles and flowers scattered on top (instanced, so they stay cheap).
+  // Nothing grows inside the `clear` circles ([x, z, radius]).
+  island(radius: number, depth = radius * 0.9, top = C.grass, clear: [number, number, number][] = []) {
     const g = new Group();
     const r = this.rand;
-    const seg = 64;
-    g.add(this.outlined(new CylinderGeometry(radius, radius * 0.97, 0.7, seg, 1), [this.mat(C.earth), this.mat(top), this.mat(C.earth)]));
-    // rounded grass lip
-    const lipCol = new Color(top).multiplyScalar(0.8).getHex();
-    const lip = new Mesh(new TorusGeometry(radius - 0.02, 0.11, 8, seg), this.mat(lipCol));
-    lip.rotation.x = Math.PI / 2;
-    lip.position.y = 0.3;
+    const seg = this.fine ? 112 : 72;
+    const ph = r() * 10;
+    // the coast only bulges outward, so props near the edge keep their ground
+    const coast = (a: number) => 1.022 + 0.014 * Math.sin(3 * a + ph) + 0.01 * Math.sin(5 * a - ph * 2) + 0.005 * Math.sin(11 * a + ph);
+    const bend = (geo: BufferGeometry) => {
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const k = coast(Math.atan2(p.getZ(i), p.getX(i)));
+        p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k);
+      }
+      return geo;
+    };
+    g.add(this.outlined(bend(new CylinderGeometry(radius, radius * 0.97, 0.7, seg, 1)), [this.mat(C.earth), this.mat(top), this.mat(C.earth)]));
+    const lipCol = new Color(top).multiplyScalar(0.86).getHex();
+    const torus = new TorusGeometry(radius - 0.02, 0.12, 14, seg);
+    torus.rotateX(Math.PI / 2);
+    const lip = new Mesh(bend(torus), this.mat(lipCol));
+    lip.position.y = 0.29;
     lip.receiveShadow = this.shadows;
     g.add(lip);
-    // drips of grass over the edge
-    const dripGeo = new SphereGeometry(0.11, 8, 6);
-    const drips = new InstancedMesh(dripGeo, this.mat(lipCol), Math.floor(radius * 3.5));
     const m = new Matrix4();
     const q = new Quaternion();
     const sc = new Vector3();
     const v = new Vector3();
-    for (let i = 0; i < drips.count; i++) {
-      const a = (i / drips.count) * Math.PI * 2 + r() * 0.2;
-      v.set(Math.cos(a) * (radius + 0.02), 0.18 - r() * 0.12, Math.sin(a) * (radius + 0.02));
-      sc.set(0.7 + r() * 0.6, 1 + r() * 0.9, 0.7 + r() * 0.5);
-      m.compose(v, q.identity(), sc);
-      drips.setMatrixAt(i, m);
+    const Y = new Vector3(0, 1, 0);
+    // grass hanging over the edge: one skirt whose hem runs long and short
+    const skirtGeo = new CylinderGeometry(radius + 0.075, radius + 0.03, 0.3, seg * 3, 4, true);
+    const sp = skirtGeo.attributes.position;
+    for (let i = 0; i < sp.count; i++) {
+      const a = Math.atan2(sp.getZ(i), sp.getX(i));
+      const down = (0.15 - sp.getY(i)) / 0.3; // 0 at the lip, 1 at the hem
+      const n = Math.round(radius * 5);
+      const wave = Math.pow(Math.abs(Math.sin(a * n * 0.5 + ph)), 0.7) * (0.55 + 0.45 * Math.sin(a * 5 - ph) * Math.sin(a * 3 + ph));
+      const k = 1 + (0.02 * Math.sin(down * Math.PI)) / radius;
+      sp.setXYZ(i, sp.getX(i) * k, 0.28 - down * (0.12 + 0.34 * Math.max(0, wave)), sp.getZ(i) * k);
     }
-    g.add(drips);
+    bend(skirtGeo);
+    skirtGeo.computeVertexNormals();
+    const skirt = new Mesh(skirtGeo, this.mat(lipCol));
+    g.add(skirt);
     // soil strata
-    const s1 = new Mesh(new CylinderGeometry(radius * 0.975, radius * 0.95, 0.18, seg, 1, true), this.mat(0xc99a6c));
-    s1.position.y = -0.12;
+    const s1 = new Mesh(bend(new CylinderGeometry(radius * 0.99, radius * 0.965, 0.14, seg, 1, true)), this.mat(0xc99a6c));
+    s1.position.y = -0.14;
     g.add(s1);
-    const band = new Mesh(new CylinderGeometry(radius * 0.965, radius * 0.86, 0.5, seg, 1, true), this.mat(C.rockDeep));
-    band.position.y = -0.6;
+    const band = new Mesh(bend(new CylinderGeometry(radius * 0.97, radius * 0.9, 0.5, seg, 1, true)), this.mat(0x94694a));
+    band.position.y = -0.55;
     g.add(band);
-    // craggy underside: many segments, layered noise for ledges
-    const under = new ConeGeometry(radius * 0.93, depth, 36, 12);
+    // rock underside: terraces that step inward, with vertical ribs
+    let under: BufferGeometry = new ConeGeometry(radius * 0.94, depth, seg, this.fine ? 34 : 20, true);
     under.rotateX(Math.PI);
     const pos = under.attributes.position;
-    const ph = r() * 10;
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
       const y = pos.getY(i);
-      const z = pos.getZ(i);
-      if (y < depth / 2 - 0.05) {
-        const t = 1 - (y + depth / 2) / depth;
-        const ang = Math.atan2(z, x);
-        const ledge = Math.sin(t * 22 + ph) * 0.035 + Math.sin(ang * 5 + t * 6 + ph) * 0.04 + Math.sin(ang * 11 - ph) * 0.02;
-        const k = Math.min(1.04, 1 + ledge * t + (r() - 0.5) * 0.12 * t);
-        pos.setXYZ(i, x * k, y + (r() - 0.5) * 0.12, z * k);
-      }
+      const t = 1 - (y + depth / 2) / depth; // 0 at the rim, 1 at the tip
+      const ang = Math.atan2(pos.getZ(i), pos.getX(i));
+      const steps = 6;
+      const u = t * steps;
+      const stepped = (Math.floor(u) + Math.pow(u - Math.floor(u), 3)) / steps;
+      const k0 = Math.max(0.0001, 1 - t);
+      const ledge = (1 - (t * 0.5 + stepped * 0.5)) / k0;
+      const rib = 1 + (0.05 * Math.sin(ang * 7 + ph + t * 2) + 0.03 * Math.sin(ang * 13 - ph) + 0.05 * Math.sin(ang * 3 + ph * 2)) * Math.min(1, t * 3);
+      const bulge = 1 + 0.16 * Math.sin(Math.min(1, t) * Math.PI);
+      const k = Math.min(3, ledge) * rib * bulge * (t > 0.995 ? 0 : 1);
+      pos.setXYZ(i, pos.getX(i) * k + Math.sin(ph) * 0.35 * t * t, y, pos.getZ(i) * k + Math.cos(ph) * 0.35 * t * t);
     }
+    under.deleteAttribute("uv");
+    under.deleteAttribute("normal");
+    under = mergeVertices(under, 1e-3);
     under.computeVertexNormals();
-    const ug = this.outlined(under.toNonIndexed(), this.mat(C.rock));
-    ug.position.y = -0.35 - depth / 2;
+    const ug = this.outlined(under, this.mat(C.rock));
+    ug.position.y = -0.4 - depth / 2;
     g.add(ug);
     // hanging stones and roots
-    for (let i = 0; i < Math.round(radius * 1.4); i++) {
+    for (let i = 0; i < Math.round(radius * 1.2); i++) {
       const a = r() * Math.PI * 2;
-      const rr = radius * (0.35 + r() * 0.4);
-      const st = this.outlined(new DodecahedronGeometry(0.12 + r() * 0.18, 0), this.mat(i % 2 ? C.rock : C.rockDeep));
-      st.position.set(Math.cos(a) * rr, -0.35 - depth * (0.35 + r() * 0.35) * (1 - rr / radius) - 0.4, Math.sin(a) * rr);
+      const rr = radius * (0.45 + r() * 0.4);
+      const st = this.outlined(this.stone(0.12 + r() * 0.16), this.mat(i % 2 ? C.rock : C.rockDeep));
+      st.position.set(Math.cos(a) * rr, -0.9 - depth * (1 - rr / radius) - r() * 0.7, Math.sin(a) * rr);
       g.add(st);
     }
-    const rootGeo = new CylinderGeometry(0.02, 0.006, 1, 4);
-    const roots = new InstancedMesh(rootGeo, this.mat(C.woodDark), Math.round(radius * 3));
+    const roots = new InstancedMesh(new CylinderGeometry(0.022, 0.005, 1, 8), this.mat(C.woodDark), Math.round(radius * 3));
     for (let i = 0; i < roots.count; i++) {
       const a = r() * Math.PI * 2;
-      const len = 0.4 + r() * 0.8;
-      v.set(Math.cos(a) * radius * 0.9, -0.75 - len / 2, Math.sin(a) * radius * 0.9);
+      const len = 0.35 + r() * 0.7;
+      v.set(Math.cos(a) * radius * 0.92, -0.7 - len / 2, Math.sin(a) * radius * 0.92);
       m.compose(v, q.setFromAxisAngle(new Vector3(Math.sin(a), 0, -Math.cos(a)), (r() - 0.5) * 0.4), sc.set(1, len, 1));
       roots.setMatrixAt(i, m);
     }
     g.add(roots);
     // grass, pebbles and flowers on top
-    const scatter = (geo: BufferGeometry, color: number, n: number, y: number, s0: number, s1: number) => {
-      const im = new InstancedMesh(geo, this.mat(color), n);
-      for (let i = 0; i < n; i++) {
+    const free = (x: number, z: number, pad: number) => clear.every(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) > cr + pad);
+    const spots = (n: number, pad: number) => {
+      const out: [number, number][] = [];
+      for (let tries = 0; out.length < n && tries < n * 6; tries++) {
         const a = r() * Math.PI * 2;
         const rr = Math.sqrt(r()) * radius * 0.94;
-        const s = s0 + r() * (s1 - s0);
-        v.set(Math.cos(a) * rr, y, Math.sin(a) * rr);
-        m.compose(v, q.setFromAxisAngle(new Vector3(0, 1, 0), r() * 6), sc.set(s, s * (0.8 + r() * 0.6), s));
-        im.setMatrixAt(i, m);
+        const x = Math.cos(a) * rr;
+        const z = Math.sin(a) * rr;
+        if (free(x, z, pad)) out.push([x, z]);
       }
+      return out;
+    };
+    const scatter = (geo: BufferGeometry, mat: Material, at: [number, number][], y: number, s0: number, s1: number) => {
+      const im = new InstancedMesh(geo, mat, at.length);
+      at.forEach(([x, z], i) => {
+        const s = s0 + r() * (s1 - s0);
+        m.compose(v.set(x, y, z), q.setFromAxisAngle(Y, r() * 6), sc.set(s, s * (0.8 + r() * 0.5), s));
+        im.setMatrixAt(i, m);
+      });
       im.receiveShadow = this.shadows;
       g.add(im);
     };
-    const tuftCol = new Color(top).multiplyScalar(0.72).getHex();
-    scatter(new ConeGeometry(0.05, 0.22, 4), tuftCol, Math.round(radius * radius * 3.2), 0.44, 0.7, 1.3);
-    scatter(new DodecahedronGeometry(0.07, 0), 0xd8cdb8, Math.round(radius * 2.2), 0.37, 0.6, 1.4);
-    scatter(new SphereGeometry(0.035, 6, 4), C.flower, Math.round(radius * radius * 0.8), 0.4, 0.8, 1.2);
-    scatter(new SphereGeometry(0.03, 6, 4), C.clayYellow, Math.round(radius * radius * 0.4), 0.4, 0.8, 1.2);
+    const tone = (k: number) => {
+      const mat = this.toon(new Color(top).multiplyScalar(k).getHex());
+      mat.side = DoubleSide;
+      return mat;
+    };
+    const many = radius * radius * (this.fine ? 1 : 0.6);
+    scatter(this.tuft(), tone(0.8), spots(Math.round(many * 2.2), 0.12), 0.35, 0.7, 1.25);
+    scatter(this.tuft(), tone(1.12), spots(Math.round(many * 1.4), 0.12), 0.35, 0.55, 1);
+    scatter(this.stone(0.075), this.mat(0xd8cdb8), spots(Math.round(radius * 1.8), 0.1), 0.365, 0.6, 1.4);
+    // flowers grow in small groups, each on a stem
+    const beds = spots(Math.round(radius * 2.4), 0.25);
+    const heads: [number, number][] = beds.flatMap(([x, z]) => Array.from({ length: 3 }, () => [x + (r() - 0.5) * 0.34, z + (r() - 0.5) * 0.34] as [number, number]));
+    const half = Math.ceil(heads.length * 0.6);
+    scatter(this.bloom(), this.mat(C.flower), heads.slice(0, half), 0.35, 0.8, 1.2);
+    scatter(this.bloom(), this.mat(C.clayYellow), heads.slice(half), 0.35, 0.8, 1.1);
     return g;
+  }
+
+  // five blades that lean outward
+  private tuftGeo: BufferGeometry | null = null;
+  private tuft() {
+    if (this.tuftGeo) return this.tuftGeo;
+    const pos: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + (i % 2) * 0.4;
+      const h = 0.15 + (i % 3) * 0.045;
+      const lean = 0.05 + (i % 2) * 0.035;
+      const [dx, dz] = [Math.cos(a), Math.sin(a)];
+      const w = 0.02;
+      const p = (t: number, side: number) => {
+        const out = 0.02 + lean * t * t * 1.6;
+        return [dx * out - dz * w * side * (1 - t), h * t, dz * out + dx * w * side * (1 - t)];
+      };
+      for (const [t0, t1] of [[0, 0.5], [0.5, 1]]) {
+        pos.push(...p(t0, -1), ...p(t0, 1), ...p(t1, 1));
+        if (t1 < 1) pos.push(...p(t0, -1), ...p(t1, 1), ...p(t1, -1));
+      }
+    }
+    const geo = new BufferGeometry();
+    geo.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+    // light grass like the ground it stands on, or half the blades turn black
+    geo.setAttribute("normal", new BufferAttribute(new Float32Array(pos.map((_, i) => (i % 3 === 1 ? 1 : 0))), 3));
+    return (this.tuftGeo = geo);
+  }
+
+  private bloomGeo: BufferGeometry | null = null;
+  private bloom() {
+    if (this.bloomGeo) return this.bloomGeo;
+    const parts: BufferGeometry[] = [];
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      parts.push(new SphereGeometry(0.024, 10, 8).scale(1.1, 0.45, 1.1).translate(Math.cos(a) * 0.03, 0.12, Math.sin(a) * 0.03));
+    }
+    parts.push(new SphereGeometry(0.018, 10, 8).translate(0, 0.13, 0), new CylinderGeometry(0.006, 0.006, 0.12, 6).translate(0, 0.06, 0));
+    return (this.bloomGeo = mergeGeometries(parts));
+  }
+
+  // a pebble: a sphere pushed out of round, flat enough to lie down
+  stone(size: number) {
+    const geo = new IcosahedronGeometry(size, this.fine ? 3 : 2);
+    const p = geo.attributes.position;
+    const k = this.rand() * 9;
+    for (let i = 0; i < p.count; i++) {
+      const [x, y, z] = [p.getX(i) / size, p.getY(i) / size, p.getZ(i) / size];
+      const f = 1 + 0.16 * Math.sin(x * 2.3 + k) * Math.cos(z * 2.1 - k) + 0.1 * Math.sin(y * 3 + k);
+      p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.78, p.getZ(i) * f);
+    }
+    return smooth(geo);
+  }
+
+  // Three crowns, drawn once and shared: round leaf masses with an uneven skin.
+  private crowns: BufferGeometry[][] = [];
+  private crown(i: number) {
+    if (this.crowns[i]) return this.crowns[i];
+    const sets = [
+      [[0, 0.98, 0, 0.42], [0.3, 0.78, 0.1, 0.3], [-0.29, 0.82, 0.04, 0.31], [0.04, 0.76, -0.28, 0.3], [-0.05, 0.74, 0.27, 0.28]],
+      [[0, 0.88, 0, 0.4], [0.06, 1.24, 0, 0.31], [-0.26, 0.74, 0.12, 0.27], [0.27, 0.78, -0.08, 0.28]],
+      [[0.05, 1.0, 0, 0.38], [0.36, 0.9, 0.05, 0.27], [-0.32, 0.92, -0.05, 0.3], [0, 0.78, 0.26, 0.27], [0.02, 0.84, -0.27, 0.27]],
+    ];
+    const blob = ([x, y, z, size]: number[], n: number) => {
+      const geo = new IcosahedronGeometry(size, this.fine ? 7 : 3);
+      const p = geo.attributes.position;
+      for (let k = 0; k < p.count; k++) {
+        const [a, b, c] = [p.getX(k) / size, p.getY(k) / size, p.getZ(k) / size];
+        const f = 1 + 0.05 * Math.sin(a * 7 + n) * Math.sin(b * 6 - n) + 0.04 * Math.sin(c * 8 + n * 2);
+        p.setXYZ(k, p.getX(k) * f, p.getY(k) * f * 0.92, p.getZ(k) * f);
+      }
+      return smooth(geo).translate(x, y, z);
+    };
+    // the first mass is the darker heart, the rest catch the light
+    this.crowns[i] = [blob(sets[i][0], i), mergeGeometries(sets[i].slice(1).map((b, n) => blob(b, n + 3)))];
+    return this.crowns[i];
   }
 
   tree(scale = 1) {
     const t = new Group();
-    const trunk = this.outlined(new CylinderGeometry(0.06, 0.09, 0.6, 6), this.mat(C.woodDark));
-    trunk.position.y = 0.3;
+    const trunk = this.outlined(this.trunk(), this.mat(C.woodDark));
     t.add(trunk);
-    const c1 = this.outlined(icosa(0.42), this.mat(this.rand() > 0.5 ? C.leaf : C.leafDeep));
-    c1.position.y = 0.85;
-    c1.rotation.set(this.rand(), this.rand(), this.rand());
-    t.add(c1);
-    const c2 = this.outlined(icosa(0.28), this.mat(C.leaf));
-    c2.position.set(0.22, 0.65, 0.1);
-    t.add(c2);
+    const [heart, leaves] = this.crown(Math.floor(this.rand() * 3));
+    const deep = this.rand() > 0.5;
+    const crown = new Group();
+    crown.add(this.outlined(heart, this.mat(deep ? C.leafDeep : C.leaf)), this.outlined(leaves, this.mat(deep ? C.leaf : 0x93b169)));
+    crown.rotation.y = this.rand() * 6;
+    t.add(crown);
     t.scale.setScalar(scale);
     t.userData.phase = this.rand() * 6;
+    t.userData.size = scale;
+    this.trees.push(t);
     return t;
+  }
+
+  // a trunk with a flared foot and two branches that disappear into the leaves
+  private trunkGeo: BufferGeometry | null = null;
+  private trunk() {
+    if (this.trunkGeo) return this.trunkGeo;
+    const main = new LatheGeometry([[0.13, 0], [0.095, 0.05], [0.075, 0.16], [0.065, 0.4], [0.055, 0.75], [0, 0.76]].map(([x, y]) => new Vector2(x, y)), 16);
+    const branch = (side: number) => new CylinderGeometry(0.022, 0.034, 0.36, 10).rotateZ(-side * 0.8).translate(side * 0.13, 0.55, 0);
+    return (this.trunkGeo = mergeGeometries([main, branch(1), branch(-1)]));
   }
 
   // A picture frame on two posts, with an image or text texture.
   frame(tex: Texture, w: number, h: number, s?: Spot, postH = 0.8, color = C.black) {
     const g = new Group();
     const border = 0.08;
-    const box = new BoxGeometry(w + border * 2, h + border * 2, 0.08);
+    const box = new RoundedBoxGeometry(w + border * 2, h + border * 2, 0.08, 2, 0.025);
     const fr = this.outlined(box, this.mat(color), s ? s.outline : this.sharedOutline);
     if (s) this.hit(s, fr.children[0]);
     fr.position.y = postH + h / 2;
@@ -363,7 +509,7 @@ export class Kit {
     g.add(pic);
     if (s) this.hit(s, pic);
     for (const x of [-w / 2 + 0.15, w / 2 - 0.15]) {
-      const post = this.outlined(new BoxGeometry(0.06, postH + 0.05, 0.06), this.mat(C.woodDark));
+      const post = this.outlined(new CylinderGeometry(0.036, 0.042, postH + 0.05, 12), this.mat(C.woodDark));
       post.position.set(x, postH / 2, -0.06);
       g.add(post);
     }
@@ -371,12 +517,11 @@ export class Kit {
   }
 }
 
-const icoCache = new Map<number, IcosahedronGeometry>();
-export function icosa(r: number) {
-  let g = icoCache.get(r);
-  if (!g) {
-    g = new IcosahedronGeometry(r, 0);
-    icoCache.set(r, g);
-  }
+// joins the corners of a geometry and gives it one smooth skin
+function smooth(geo: BufferGeometry) {
+  geo.deleteAttribute("uv");
+  geo.deleteAttribute("normal");
+  const g = mergeVertices(geo, 1e-4);
+  g.computeVertexNormals();
   return g;
 }

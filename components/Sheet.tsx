@@ -42,7 +42,7 @@ export default function Sheet({ card, onClose, onJump }: { card: Card | null; on
           )}
           {c.img && !c.video && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={c.img} alt={`Screenshot of ${c.name}`} width={1280} height={800} />
+            <img key={c.img} src={c.img} className={c.portrait ? "portrait" : undefined} alt={c.portrait ? "Winayagatar Arya in a dark suit" : `Screenshot of ${c.name}`} width={c.portrait ? 480 : 1280} height={c.portrait ? 640 : 800} />
           )}
           <h2 ref={title} tabIndex={-1}>
             {c.name}

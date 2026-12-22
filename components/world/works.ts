@@ -3,23 +3,23 @@
 // East: a small film set with one vertical screen per channel I edit for.
 
 import {
-  BoxGeometry,
-  BufferAttribute,
-  BufferGeometry,
   CanvasTexture,
-  CircleGeometry,
+  CatmullRomCurve3,
   CylinderGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
+  OctahedronGeometry,
   PlaneGeometry,
   SRGBColorSpace,
-  SphereGeometry,
+  TorusGeometry,
+  TubeGeometry,
   Vector3,
 } from "three";
 import { projects, edits, statusLabel } from "@/data/content";
 import { C, Kit } from "./kit";
 import type { Spot } from "./kit";
+import { add, clapper, detail, directorChair, laptop, lathe, projector, rbox, robot, stick, studioLight } from "./models";
 import type { Pose, WorldPart } from "./types";
 
 export const CODE_AT = new Vector3(-6.5, 0, 0);
@@ -30,7 +30,7 @@ export function worksPoses(origin: Vector3): { code: Pose; edits: Pose } {
   const f = origin.clone().add(FILM_AT);
   return {
     code: { pos: c.clone().add(new Vector3(0, 4.6, 12.8)), look: c.clone().add(new Vector3(0, 1.2, -1.4)) },
-    edits: { pos: f.clone().add(new Vector3(-0.6, 3.6, 10.4)), look: f.clone().add(new Vector3(0, 1.2, -0.6)) },
+    edits: { pos: f.clone().add(new Vector3(-0.6, 4.2, 12.4)), look: f.clone().add(new Vector3(0, 1.2, -0.6)) },
   };
 }
 
@@ -47,12 +47,17 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
   const code = new Group();
   code.position.copy(CODE_AT);
   spin.add(code);
-  code.add(kit.island(5.6, 4.6, 0xb7c48a));
+  code.add(kit.island(5.6, 4.6, 0xb7c48a, [[0, 1.6, 2.5], [-2.6, 2.6, 0.8]]));
   // wooden deck in front of the gallery
-  const deck = new Mesh(new CylinderGeometry(2.4, 2.4, 0.06, 24), kit.mat(0xcfa77a));
-  deck.position.set(0, 0.38, 1.6);
-  deck.receiveShadow = kit.shadows;
+  const deck = kit.outlined(new CylinderGeometry(2.4, 2.4, 0.07, 72), kit.mat(0xcfa77a));
+  deck.position.set(0, 0.37, 1.6);
   code.add(deck);
+  for (let i = -5; i <= 5; i++) {
+    // the gaps between the boards
+    const x = i * 0.4;
+    const half = Math.sqrt(2.36 * 2.36 - x * x);
+    detail(kit, code, rbox(0.018, 0.006, half * 2, 0.002), 0xa8804f, [x, 0.407, 1.6]);
+  }
 
   const gallery = projects.filter((p) => !p.band);
   const viewer = new Vector3(0, 0, 2.2);
@@ -84,31 +89,16 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
 
   // a desk with a laptop, where the code gets written
   {
-    const desk = kit.outlined(new BoxGeometry(1.2, 0.08, 0.6), kit.mat(C.wood));
-    desk.position.set(-2.6, 0.95, 2.6);
-    code.add(desk);
-    for (const [x, z] of [[-0.52, -0.24], [0.52, -0.24], [-0.52, 0.24], [0.52, 0.24]]) {
-      const leg = new Mesh(new BoxGeometry(0.06, 0.6, 0.06), kit.mat(C.woodDark));
-      leg.position.set(-2.6 + x, 0.65, 2.6 + z);
-      code.add(leg);
-    }
-    const base = kit.outlined(new BoxGeometry(0.5, 0.03, 0.34), kit.mat(0x3a3835));
-    base.position.set(-2.6, 1.005, 2.62);
-    code.add(base);
-    const lid = kit.outlined(new BoxGeometry(0.5, 0.32, 0.02), kit.mat(0x3a3835));
-    lid.position.set(-2.6, 1.17, 2.45);
-    lid.rotation.x = -0.25;
-    code.add(lid);
-    const scr = new Mesh(
-      new PlaneGeometry(0.44, 0.27),
-      new MeshBasicMaterial({ map: kit.textTexture(["$ npm run build", "✓ ready"], { w: 256, h: 160, bg: "#191815", fg: "#9fd28b", size: 26, align: "left", font: "500" }) })
-    );
-    scr.position.set(-2.6, 1.17, 2.462);
-    scr.rotation.x = -0.25;
-    code.add(scr);
-    const mug = kit.outlined(new CylinderGeometry(0.06, 0.06, 0.12, 10), kit.mat(C.roof));
-    mug.position.set(-2.2, 1.05, 2.7);
-    code.add(mug);
+    const g = new Group();
+    g.position.set(-2.6, 0.35, 2.6);
+    add(kit, g, null, rbox(1.4, 0.08, 0.72), C.wood, [0, 0.62, 0]);
+    for (const x of [-0.58, 0.58]) for (const z of [-0.26, 0.26]) add(kit, g, null, stick([x * 1.05, 0, z * 1.1], [x, 0.59, z], 0.032, 0.04), C.woodDark);
+    const pc = laptop(kit, null, kit.textTexture(["$ npm run build", "✓ ready"], { w: 512, h: 310, bg: "#191815", fg: "#9fd28b", size: 50, align: "left", font: "500" }));
+    pc.position.set(-0.08, 0.66, 0);
+    g.add(pc);
+    add(kit, g, null, lathe([[0, 0], [0.06, 0], [0.066, 0.13], [0.054, 0.13], [0.05, 0.03], [0, 0.03]], 22), C.roof, [0.52, 0.66, 0.14]);
+    add(kit, g, null, new TorusGeometry(0.036, 0.011, 8, 18), C.roof, [0.592, 0.725, 0.14]);
+    code.add(g);
   }
 
   // little bots walking a loop: "50+ bots since 2023"
@@ -117,21 +107,7 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
   const bots: Group[] = [];
   for (let i = 0; i < (light ? 3 : 5); i++) {
     const b = new Group();
-    const body = kit.spotPart(botSpot, new BoxGeometry(0.26, 0.22, 0.22), kit.mat(i % 2 ? C.cream : 0xd9e3f0));
-    body.position.y = 0.2;
-    b.add(body);
-    const head = kit.spotPart(botSpot, new BoxGeometry(0.2, 0.15, 0.17), kit.mat(C.black));
-    head.position.y = 0.4;
-    b.add(head);
-    const eye = new Mesh(new PlaneGeometry(0.12, 0.04), new MeshBasicMaterial({ color: 0x9fd28b }));
-    eye.position.set(0, 0.41, 0.087);
-    b.add(eye);
-    const ant = new Mesh(new CylinderGeometry(0.01, 0.01, 0.12, 4), kit.mat(C.ink));
-    ant.position.y = 0.53;
-    b.add(ant);
-    const bulb = new Mesh(new SphereGeometry(0.03, 8, 6), new MeshBasicMaterial({ color: 0xff3b30 }));
-    bulb.position.y = 0.6;
-    b.add(bulb);
+    b.add(robot(kit, botSpot, i % 2 ? C.cream : 0xd9e3f0));
     b.userData.k = i / (light ? 3 : 5);
     botSpot.group.add(b);
     bots.push(b);
@@ -142,15 +118,28 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
     const from = new Vector3(-6.5 + 5.3, 0.3, 0.2);
     const to = new Vector3(6.5 - 4.4, 1.1, -0.9);
     const n = 12;
-    const plank = new BoxGeometry(0.3, 0.05, 0.8);
+    const plank = rbox(0.42, 0.05, 0.9);
     for (let i = 0; i <= n; i++) {
       const k = i / n;
       const p = from.clone().lerp(to, k);
       p.y -= Math.sin(k * Math.PI) * 0.45;
-      const m = new Mesh(plank, kit.mat(i % 2 ? C.wood : C.woodDark));
+      const m = kit.outlined(plank, kit.mat(i % 2 ? C.wood : 0x94613f));
       m.position.copy(p);
       m.rotation.y = Math.atan2(to.z - from.z, to.x - from.x) * -1;
       spin.add(m);
+    }
+    // rope rails, hung from a post at each corner
+    const yaw = Math.atan2(to.z - from.z, to.x - from.x);
+    for (const side of [-1, 1]) {
+      const off = new Vector3(-Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(0.42 * side);
+      const pts = Array.from({ length: 13 }, (_, i) => {
+        const p = from.clone().lerp(to, i / 12).add(off);
+        p.y += 0.6 - Math.sin((i / 12) * Math.PI) * 0.55;
+        return p;
+      });
+      detail(kit, spin, new TubeGeometry(new CatmullRomCurve3(pts), 48, 0.02, 8), 0xd8c39a);
+      for (const i of [2, 4, 6, 8, 10]) detail(kit, spin, stick([pts[i].x, pts[i].y, pts[i].z], [pts[i].x, pts[i].y - 0.52, pts[i].z], 0.01, 0.01, 6), 0xd8c39a);
+      for (const p of [pts[0], pts[12]]) add(kit, spin, null, stick([p.x, p.y - 0.75, p.z], [p.x, p.y + 0.08, p.z], 0.05, 0.045, 12), C.woodDark);
     }
   }
 
@@ -158,12 +147,12 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
   const film = new Group();
   film.position.copy(FILM_AT);
   spin.add(film);
-  film.add(kit.island(4.6, 3.8, 0xc9b48f));
-  const floor = new Mesh(new CircleGeometry(2.6, 28), kit.mat(0x3a3835));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0.36, 0.2);
-  floor.receiveShadow = kit.shadows;
+  film.add(kit.island(4.6, 3.8, 0xb9bd8c, [[0, 0.2, 2.75], [-1.75, 2.55, 0.6], [2.35, 1.95, 0.55], [-2.85, -0.5, 0.5], [2.9, 0.4, 0.75]]));
+  // the studio floor: a low round stage with a light rim
+  const floor = kit.outlined(new CylinderGeometry(2.6, 2.66, 0.1, 80), kit.mat(0x5a5560));
+  floor.position.set(0, 0.38, 0.2);
   film.add(floor);
+  detail(kit, film, new TorusGeometry(2.42, 0.018, 8, 90), 0xc9c0b4, [0, 0.434, 0.2], [Math.PI / 2, 0, 0]);
 
   // one tall screen per channel
   let lastDraw = -1;
@@ -176,9 +165,9 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
   edits.forEach((e, i) => {
     const s = kit.spot(`e:${e.id}`, film, 2.4);
     const a = (i - 1.5) * 0.42;
-    s.group.position.set(Math.sin(a) * 2.6, 0.36, 0.9 - Math.cos(a) * 2.6);
+    s.group.position.set(Math.sin(a) * 2.6, 0.43, 0.9 - Math.cos(a) * 2.6);
     s.group.rotation.y = -a;
-    s.baseY = 0.36;
+    s.baseY = 0.43;
     const canvas = document.createElement("canvas");
     canvas.width = SCREEN_W;
     canvas.height = SCREEN_H;
@@ -187,26 +176,18 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
     kit.textures.push(tex);
     const sw = 0.86;
     const sh = sw * (16 / 9);
-    const frame = kit.spotPart(s, new BoxGeometry(sw + 0.1, sh + 0.1, 0.07), kit.mat(C.black));
-    frame.position.y = 0.55 + sh / 2;
+    add(kit, s.group, s, rbox(sw + 0.1, sh + 0.1, 0.08, 0.03), C.black, [0, 0.55 + sh / 2, 0]);
     const pic = new Mesh(new PlaneGeometry(sw, sh), new MeshBasicMaterial({ map: tex }));
-    pic.position.set(0, 0.55 + sh / 2, 0.04);
+    pic.position.set(0, 0.55 + sh / 2, 0.0415);
     s.group.add(pic);
     kit.hit(s, pic);
     // colored label strip, like an After Effects layer color
-    const strip = new Mesh(new PlaneGeometry(sw + 0.1, 0.08), new MeshBasicMaterial({ color: e.color }));
-    strip.position.set(0, 0.55 - 0.08, 0.04);
-    s.group.add(strip);
-    const stand = kit.outlined(new CylinderGeometry(0.03, 0.03, 0.6, 6), kit.mat(C.black));
-    stand.position.y = 0.3;
-    s.group.add(stand);
-    const foot = kit.outlined(new CylinderGeometry(0.22, 0.25, 0.05, 12), kit.mat(C.black));
-    foot.position.y = 0.03;
-    s.group.add(foot);
+    detail(kit, s.group, rbox(sw + 0.1, 0.075, 0.085, 0.02), new MeshBasicMaterial({ color: e.color }), [0, 0.445, 0]);
+    add(kit, s.group, null, stick([0, 0.06, -0.02], [0, 0.56, -0.02], 0.045, 0.04, 18), C.black);
+    add(kit, s.group, null, lathe([[0, 0], [0.3, 0], [0.29, 0.035], [0.1, 0.07], [0, 0.07]], 40), C.black);
+    // the clip under the playhead gets a rim in its layer color
     const glowMat = new MeshBasicMaterial({ color: e.color, transparent: true, opacity: 0 });
-    const halo = new Mesh(new PlaneGeometry(sw + 0.3, sh + 0.3), glowMat);
-    halo.position.set(0, 0.55 + sh / 2, -0.06);
-    s.group.add(halo);
+    detail(kit, s.group, rbox(sw + 0.22, sh + 0.22, 0.05, 0.02), glowMat, [0, 0.55 + sh / 2, -0.012]);
     const scr: (typeof screens)[number] = { id: e.id, spot: s, canvas, tex, glow: glowMat, src: e.video };
     if (e.poster) {
       const img = new Image();
@@ -226,77 +207,30 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
   const reels: Group[] = [];
   // set dressing: clapperboard, director chair, a spotlight, a film reel
   {
-    const clap = new Group();
-    const board = kit.outlined(new BoxGeometry(0.5, 0.36, 0.04), kit.mat(C.black));
-    clap.add(board);
-    const stick = kit.outlined(new BoxGeometry(0.52, 0.08, 0.045), kit.mat(C.white));
-    stick.position.y = 0.23;
-    stick.rotation.z = 0.25;
-    clap.add(stick);
-    const label = new Mesh(
-      new PlaneGeometry(0.44, 0.26),
-      new MeshBasicMaterial({ map: kit.textTexture(["WYNA EDITS", "SCENE 4  TAKE 25"], { w: 256, h: 150, bg: "#2a2826", fg: "#f2eee4", size: 26 }) })
-    );
-    label.position.z = 0.022;
-    clap.add(label);
-    clap.position.set(1.9, 0.62, 2.3);
-    clap.rotation.set(-0.3, -0.5, 0.05);
+    const clap = clapper(kit, ["WYNA EDITS", "SCENE 4  TAKE 25"]);
+    clap.position.set(2.05, 0.35, 2.35);
+    clap.rotation.set(-0.16, -0.35, 0);
     film.add(clap);
-
-    const chair = new Group();
-    const seat = kit.outlined(new BoxGeometry(0.5, 0.05, 0.42), kit.mat(C.roof));
-    seat.position.y = 0.55;
-    chair.add(seat);
-    const back = kit.outlined(new BoxGeometry(0.5, 0.26, 0.04), kit.mat(C.roof));
-    back.position.set(0, 0.86, -0.2);
-    chair.add(back);
-    for (const x of [-0.22, 0.22])
-      for (const z of [-0.18, 0.18]) {
-        const l = new Mesh(new BoxGeometry(0.04, 0.6, 0.04), kit.mat(C.woodDark));
-        l.position.set(x, 0.3, z);
-        l.rotation.x = z > 0 ? 0.15 : -0.15;
-        chair.add(l);
-      }
-    chair.position.set(-2.1, 0.36, 2.2);
-    chair.rotation.y = 0.6;
+    const chair = directorChair(kit);
+    chair.position.set(-1.75, 0.35, 2.55);
+    chair.rotation.y = 2.5;
     film.add(chair);
-
-    const lamp = new Group();
-    const pole = kit.outlined(new CylinderGeometry(0.03, 0.03, 1.8, 6), kit.mat(C.black));
-    pole.position.y = 0.9;
-    lamp.add(pole);
-    const head = kit.outlined(new CylinderGeometry(0.22, 0.34, 0.4, 12), kit.mat(C.black));
-    head.position.set(0, 1.85, 0.08);
-    head.rotation.x = 1.0;
-    lamp.add(head);
-    const bulb = new Mesh(new CircleGeometry(0.28, 16), kit.glow(0xfff3d6));
-    bulb.position.set(0, 1.74, 0.26);
-    bulb.rotation.x = 1.0 - Math.PI / 2;
-    lamp.add(bulb);
-    lamp.position.set(-2.9, 0.36, 0.2);
-    lamp.rotation.y = 0.7;
+    const lamp = studioLight(kit);
+    lamp.position.set(-2.85, 0.35, -0.5);
+    lamp.rotation.y = 0.95;
     film.add(lamp);
-
-    const reel = kit.outlined(new CylinderGeometry(0.34, 0.34, 0.08, 18), kit.mat(0x9a7cf0));
-    reel.rotation.x = Math.PI / 2;
-    reel.position.set(2.7, 0.75, 0.6);
-    film.add(reel);
-    reel.userData.reel = true;
-    const reel2 = kit.outlined(new CylinderGeometry(0.26, 0.26, 0.08, 18), kit.mat(0x4cc2c4));
-    reel2.rotation.x = Math.PI / 2;
-    reel2.position.set(2.65, 1.25, 0.55);
-    film.add(reel2);
-    const arm = new Mesh(new BoxGeometry(0.05, 0.9, 0.05), kit.mat(C.black));
-    arm.position.set(2.7, 0.8, 0.5);
-    film.add(arm);
-    reels.push(reel, reel2);
+    const pro = projector(kit);
+    pro.group.position.set(3.05, 0.35, 0.5);
+    pro.group.rotation.y = 0.45;
+    film.add(pro.group);
+    reels.push(...pro.reels);
   }
 
   // trees for both islands
   const trees: Group[] = [];
   for (const [g, pts] of [
     [code, [[-4.4, -1.6, 1], [4.6, -1.0, 0.85], [-3.9, 2.9, 0.75], [4.2, 2.6, 0.9]]],
-    [film, [[-3.4, -1.6, 0.8], [3.3, -1.9, 0.9], [3.6, 2.0, 0.7]]],
+    [film, [[-1.9, -3.2, 0.9], [3.3, -1.9, 0.9], [3.6, 2.0, 0.7]]],
   ] as [Group, number[][]][]) {
     for (const [x, z, s] of pts) {
       const t = kit.tree(s);
@@ -307,16 +241,13 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
   }
 
   // confetti of floating keyframe diamonds around the film island
-  const diamonds: Mesh[] = [];
+  const diamonds: Group[] = [];
   if (!light) {
-    const dg = new BufferGeometry();
-    dg.setAttribute("position", new BufferAttribute(new Float32Array([0, 0.12, 0, 0.08, 0, 0, 0, -0.12, 0, -0.08, 0, 0]), 3));
-    dg.setIndex([0, 1, 2, 0, 2, 3]);
-    dg.computeVertexNormals();
+    const dg = new OctahedronGeometry(0.1).scale(0.8, 1.2, 0.5);
     edits.forEach((e) => {
       for (let i = 0; i < 3; i++) {
-        const m = new Mesh(dg, new MeshBasicMaterial({ color: e.color, side: 2 }));
-        m.position.set((rand() - 0.5) * 7, 1.8 + rand() * 2.2, -2 + (rand() - 0.5) * 3);
+        const m = kit.outlined(dg, kit.mat(parseInt(e.color.slice(1), 16)));
+        m.position.set((rand() - 0.5) * 7, 2.9 + rand() * 1.2, -2.4 - rand() * 1.4);
         m.userData.base = m.position.y;
         m.userData.ph = rand() * 6;
         film.add(m);
@@ -370,7 +301,7 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
       }
       for (const s of screens) {
         const on = s.id === active;
-        s.glow.opacity += ((on ? 0.32 : 0) - s.glow.opacity) * Math.min(1, dt * 6);
+        s.glow.opacity += ((on ? 1 : 0) - s.glow.opacity) * Math.min(1, dt * 6);
         const sc = s.spot.group.scale.x + ((on ? 1.08 : 1) - s.spot.group.scale.x) * Math.min(1, dt * 6);
         s.spot.group.scale.setScalar(sc);
       }
@@ -387,7 +318,7 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
         b.position.set(Math.cos(a) * 1.5, 0.37 + Math.abs(Math.sin(t * 8 + i)) * 0.04, 1.7 + Math.sin(a) * 0.9);
         b.rotation.y = -a + Math.PI;
       });
-      reels.forEach((r, i) => (r.rotation.y = t * (i ? -2 : 1.5)));
+      reels.forEach((r, i) => (r.rotation.z = t * (i ? -2 : 1.5)));
       diamonds.forEach((d) => {
         d.rotation.y = t * 1.5 + d.userData.ph;
         d.position.y = d.userData.base + Math.sin(t + d.userData.ph) * 0.15;

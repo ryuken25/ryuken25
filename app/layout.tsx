@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { site, SITE_URL } from "@/data/content";
+import Loader from "@/components/Loader";
 
 // One family does everything: condensed and heavy for titles, normal width for
 // reading. The mono is only for timecodes in the two timelines.
@@ -52,8 +53,9 @@ export const viewport: Viewport = {
 };
 
 // Runs before paint: settles the theme so nothing flashes, and marks that
-// scripts work (without them the page lays itself out as plain sections).
-const themeScript = `(function(d){d.classList.add("js");var t;try{t=localStorage.getItem("wyna-theme")}catch(e){}d.dataset.theme=t==="light"||t==="dark"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"})(document.documentElement)`;
+// scripts work (without them the page lays itself out as plain sections). The
+// opening screen lifts after six seconds even if the rest never arrives.
+const themeScript = `(function(d){d.classList.add("js");var t;try{t=localStorage.getItem("wyna-theme")}catch(e){}d.dataset.theme=t==="light"||t==="dark"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";setTimeout(function(){d.classList.add("ready")},6000)})(document.documentElement)`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -65,7 +67,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <Loader />
+        {children}
+      </body>
     </html>
   );
 }
