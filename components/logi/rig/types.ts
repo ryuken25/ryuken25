@@ -36,7 +36,9 @@ export type PropKind =
   | "zzz" // v = phase 0..1
   | "stars" // dizzy, v = phase 0..1
   | "kanji" // a flash card
-  | "balloon"; // held by its string
+  | "balloon" // held by its string
+  | "card" // a screenshot to hide behind, 0,0 = its lower right corner, v = fingers around the edge 0..1
+  | "gleam"; // puppy eyes: big wet pupils, at the head over eyes "wide", front view
 
 export interface Prop {
   k: PropKind;

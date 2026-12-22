@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 // The drawing and the sound plug in here.
 import { createActor } from "./actor";
 import { clips } from "./rig";
+import "./clips";
 const loadAudio = () => import("./audio").then((m) => m.createAudio());
 
 import { Controller } from "./ctl/controller";
