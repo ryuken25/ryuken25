@@ -53,9 +53,9 @@ Logi JavaScript, gzip -9.
 | | As delivered | Now |
 | --- | --- | --- |
 | First chunk | 49,869 B | 39,870 B |
-| Second chunk, loaded later | none | about 12 KB |
+| Second chunk, loaded later | none | 11,239 B |
 
-The total is about 2 KB larger than before. Only the first part is smaller.
+The total is about 1.2 KB larger than before. Only the first part is smaller.
 
 Cost while scrolling, 4x CPU throttle. The controller takes about 1 ms a frame (median), 4 to 5 ms at p95 and 8 ms at worst. On desktop the p95 frame went from 16.8 ms without Logi to 50 ms with him, on the phone profile it was 50 ms either way. That is software raster, so real devices still need a look. Tirta's first draw was a long task of 300 to 330 ms, now 160 to 240 ms.
 
