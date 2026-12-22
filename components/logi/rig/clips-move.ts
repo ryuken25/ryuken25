@@ -366,10 +366,10 @@ const getUp = keyed(
     [14, { armR: [12, 4], armL: [2, -6], lean: -28, y: 97, headTilt: -14, mouth: "flat", brow: 4 }],
     [17, { armR: [14, 6], lean: -29, legR: [92, 94], legL: [94, 92], rot: 90 }],
     // knees under him, seat in the air
-    [22, { rot: 62, x: -50, y: 76, hip: [0, 0], lean: 18, legR: [14, 132], legL: [28, 140], armR: [22, 24], armL: [10, 16], headTilt: 10 }],
+    [22, { rot: 62, x: -50, y: 46, hip: [0, 0], lean: 18, legR: [14, 132], legL: [28, 140], armR: [22, 24], armL: [10, 16], headTilt: 10 }],
     [23, { ikR: 0, ikL: 0 }],
-    [25, { y: 14 }],
-    [27, { rot: 0, y: 0, x: 0, hip: [-34, 122], lean: 52, headTilt: -14, ikR: 1, ikL: 1, footR: [24, 0], footL: [-22, 0], legR: [40, 120], legL: [50, 128], armR: [22, 14], armL: [12, 8], toeL: 26, nod: 0.3 }],
+    [25, { y: -18 }],
+    [27, { rot: 0, y: 0, x: 0, hip: [-34, 122], lean: 52, headTilt: -14, ikR: 1, ikL: 1, footR: [24, 0], footL: [-22, 0], legR: [40, 120], legL: [50, 128], armR: [80, 0], armL: [70, -6], toeL: 26, nod: 0.3 }],
     [31, { hip: [-28, 104], lean: 46, armR: [44, 40], toeL: 12, eyes: "closed", mouth: "frown" }],
     [38, { hip: [-6, 26], lean: 17, armR: [96, 92], armL: [90, 84], toeL: 0, headTilt: 2, glassesTilt: 14, glassesOff: [2, 5] }],
     [42, { hip: [2, -3], lean: -8, headTilt: 7, armR: [112, 96], armL: [106, 92], eyes: "squint", mouth: "flat", nod: 0 }],
