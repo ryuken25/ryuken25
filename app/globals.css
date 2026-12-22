@@ -338,10 +338,21 @@ article:focus {
   opacity: var(--out, 1);
   transition: opacity 180ms;
 }
-/* a picked object gets the stage; the list stays, it is how you browse */
+/* a picked object gets the whole stage: no copy over it, no fade behind the copy */
 .picked .s-island .pin.front,
 .picked .s-now .pin.front {
   opacity: 0;
+}
+.picked .veil {
+  opacity: 0;
+}
+@media (min-width: 1100px), (min-width: 760px) and (orientation: landscape) {
+  .picked .pin.front:not(:focus-within) {
+    opacity: 0;
+  }
+  .picked .pin.front:not(:focus-within) :is(a, button, .tl) {
+    pointer-events: none;
+  }
 }
 .pin a,
 .pin button,
