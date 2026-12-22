@@ -34,8 +34,8 @@ export function worksPoses(origin: Vector3): { code: Pose; edits: Pose } {
   };
 }
 
-const SCREEN_W = 90;
-const SCREEN_H = 160;
+const SCREEN_W = 360;
+const SCREEN_H = 640;
 
 export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPart {
   const rand = kit.rand;
@@ -172,7 +172,7 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
     s.canvas.getContext("2d")!.drawImage(src, 0, 0, s.canvas.width, s.canvas.height);
     s.tex.needsUpdate = true;
   };
-  const screens: { id: string; spot: Spot; canvas: HTMLCanvasElement; tex: CanvasTexture; look: string; glow: MeshBasicMaterial; video?: HTMLVideoElement; poster?: HTMLImageElement; src?: string }[] = [];
+  const screens: { id: string; spot: Spot; canvas: HTMLCanvasElement; tex: CanvasTexture;  glow: MeshBasicMaterial; video?: HTMLVideoElement; poster?: HTMLImageElement; src?: string }[] = [];
   edits.forEach((e, i) => {
     const s = kit.spot(`e:${e.id}`, film, 2.4);
     const a = (i - 1.5) * 0.42;
@@ -180,9 +180,8 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
     s.group.rotation.y = -a;
     s.baseY = 0.36;
     const canvas = document.createElement("canvas");
-    const res = e.video ? 4 : 1; // real footage needs real pixels
-    canvas.width = SCREEN_W * res;
-    canvas.height = SCREEN_H * res;
+    canvas.width = SCREEN_W;
+    canvas.height = SCREEN_H;
     const tex = new CanvasTexture(canvas);
     tex.colorSpace = SRGBColorSpace;
     kit.textures.push(tex);
@@ -208,7 +207,7 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
     const halo = new Mesh(new PlaneGeometry(sw + 0.3, sh + 0.3), glowMat);
     halo.position.set(0, 0.55 + sh / 2, -0.06);
     s.group.add(halo);
-    const scr: (typeof screens)[number] = { id: e.id, spot: s, canvas, tex, look: e.look, glow: glowMat, src: e.video };
+    const scr: (typeof screens)[number] = { id: e.id, spot: s, canvas, tex, glow: glowMat, src: e.video };
     if (e.poster) {
       const img = new Image();
       img.onload = () => {
@@ -218,7 +217,7 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
       img.src = e.poster;
       scr.poster = img;
     } else {
-      drawLook(scr.canvas, scr.look, 0.6);
+      drawCard(canvas, e.name, e.kind, e.color);
       tex.needsUpdate = true;
     }
     screens.push(scr);
@@ -380,10 +379,6 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
         lastDraw = q;
         const s = screens.find((x) => x.id === active);
         if (s?.src) follow(s);
-        else if (s) {
-          drawLook(s.canvas, s.look, reduced ? 0.6 : (t * 0.35) % 1);
-          s.tex.needsUpdate = true;
-        }
       }
       if (reduced) return;
       bots.forEach((b, i) => {
@@ -403,114 +398,19 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
   };
 }
 
-// Tiny looping "renders" for each channel, drawn into a 9:16 canvas.
-function drawLook(c: HTMLCanvasElement, look: string, k: number) {
+// A title card for a channel whose footage is not on the site.
+function drawCard(c: HTMLCanvasElement, name: string, kind: string, color: string) {
   const x = c.getContext("2d")!;
   const w = c.width;
   const h = c.height;
-  x.fillStyle = "#111";
+  const family = getComputedStyle(document.body).fontFamily;
+  x.fillStyle = color;
   x.fillRect(0, 0, w, h);
-  if (look === "clip") {
-    const cut = k < 0.5;
-    x.fillStyle = cut ? "#f0a88a" : "#93ad6b";
-    x.fillRect(6, 18, w - 12, h - 52);
-    x.fillStyle = "#191815";
-    x.beginPath();
-    x.arc(w / 2, 62, 14, 0, Math.PI * 2);
-    x.fill();
-    x.fillRect(w / 2 - 18, 80, 36, 40);
-    x.fillStyle = "#f7f3ea";
-    x.fillRect(10, h - 50, w - 20, 10);
-    x.fillStyle = "#555";
-    x.fillRect(8, h - 20, w - 16, 4);
-    x.fillStyle = "#ff3b30";
-    x.fillRect(8, h - 20, (w - 16) * k, 4);
-  } else if (look === "sketch") {
-    x.fillStyle = "#fbf7ee";
-    x.fillRect(0, 0, w, h);
-    x.strokeStyle = "#191815";
-    x.lineWidth = 3;
-    x.lineCap = "round";
-    const p = Math.min(1, k * 1.6);
-    x.beginPath();
-    x.arc(w / 2, 86, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
-    x.stroke();
-    if (p > 0.5) {
-      x.beginPath();
-      x.moveTo(w / 2, 60);
-      x.lineTo(w / 2, 44);
-      x.stroke();
-      x.fillStyle = "#1f3fb4";
-      x.beginPath();
-      x.arc(w / 2, 40, 5, 0, Math.PI * 2);
-      x.fill();
-      x.fillStyle = "#191815";
-      x.beginPath();
-      x.arc(w / 2 - 9, 82, 3, 0, Math.PI * 2);
-      x.arc(w / 2 + 9, 82, 3, 0, Math.PI * 2);
-      x.fill();
-    }
-    if (p > 0.8) {
-      x.beginPath();
-      x.arc(w / 2, 92, 9, 0.2, Math.PI - 0.2);
-      x.stroke();
-    }
-    // a 3D cube next to the 2D drawing
-    x.save();
-    x.translate(w / 2 + 22, 128);
-    x.rotate(k * Math.PI * 2);
-    x.fillStyle = "#e2b93b";
-    x.fillRect(-9, -9, 18, 18);
-    x.strokeRect(-9, -9, 18, 18);
-    x.restore();
-  } else if (look === "clay") {
-    x.fillStyle = "#f4d9c8";
-    x.fillRect(0, 0, w, h);
-    const sq = Math.sin(k * Math.PI * 4);
-    const blobs: [number, number, number, string][] = [
-      [w / 2, 95, 26, "#e99f8f"],
-      [w / 2 - 22, 130, 12, "#f0c96a"],
-      [w / 2 + 24, 128, 10, "#4cc2c4"],
-    ];
-    blobs.forEach(([bx, by, r, col], i) => {
-      x.fillStyle = col;
-      x.beginPath();
-      const s = i === 0 ? sq * 0.12 : -sq * 0.1;
-      x.ellipse(bx, by - (i === 0 ? sq * 4 : 0), r * (1 - s), r * (1 + s), 0, 0, Math.PI * 2);
-      x.fill();
-    });
-    x.fillStyle = "#191815";
-    x.beginPath();
-    x.arc(w / 2 - 8, 90 - sq * 4, 3, 0, Math.PI * 2);
-    x.arc(w / 2 + 8, 90 - sq * 4, 3, 0, Math.PI * 2);
-    x.fill();
-  } else {
-    const g = x.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#3d3a6b");
-    g.addColorStop(0.6, "#e7a07f");
-    x.fillStyle = g;
-    x.fillRect(0, 20, w, h - 60);
-    x.fillStyle = "#ffd9a8";
-    x.beginPath();
-    x.arc(w / 2, 100 - k * 18, 18, 0, Math.PI * 2);
-    x.fill();
-    x.fillStyle = "#222";
-    x.beginPath();
-    x.ellipse(w / 2, 122, w * 0.7, 18, 0, Math.PI, 0);
-    x.fill();
-    x.fillRect(0, 120, w, h - 160);
-    x.strokeStyle = "rgba(255,255,255,0.7)";
-    x.lineWidth = 1;
-    x.beginPath();
-    x.moveTo(w / 2, 70 - k * 18);
-    x.lineTo(w / 2, 82 - k * 18);
-    x.moveTo(w / 2 - 6, 76 - k * 18);
-    x.lineTo(w / 2 + 6, 76 - k * 18);
-    x.stroke();
-  }
-  // title safe guide
-  x.strokeStyle = "rgba(255,255,255,0.25)";
-  x.setLineDash([3, 3]);
-  x.strokeRect(8, 12, w - 16, h - 24);
-  x.setLineDash([]);
+  x.fillStyle = "#191815";
+  x.fontStretch = "condensed";
+  x.font = `800 ${w * 0.165}px ${family}`;
+  name.split(" ").forEach((word, n) => x.fillText(word, w * 0.08, h * 0.17 + n * w * 0.16));
+  x.fontStretch = "normal";
+  x.font = `500 ${w * 0.09}px ${family}`;
+  x.fillText(kind, w * 0.08, h * 0.94);
 }

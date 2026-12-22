@@ -11,7 +11,7 @@ export function hostOf(url: string) {
 function Band({ p, first }: { p: Project; first: boolean }) {
   const b = p.band!;
   return (
-    <article className={`band ${b.layout}${b.dark ? " on-dark" : ""}`} id={`work-${p.slug}`} style={{ ["--c" as string]: b.color, ["--night" as string]: b.night }}>
+    <article className={`band ${b.layout}${b.dark ? " on-dark" : ""}`} id={`work-${p.slug}`} tabIndex={-1} style={{ ["--c" as string]: b.color, ["--night" as string]: b.night }}>
       <div className="band-in">
         <h3 className="band-name" data-r="line">
           <span>{p.name}</span>

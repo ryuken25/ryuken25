@@ -5,7 +5,7 @@ import type { Card } from "@/data/world";
 import { ArrowIcon } from "./BrandIcons";
 
 // Details for a clicked object or list row. Not modal: the scene stays usable.
-export default function Sheet({ card, onClose, onJump }: { card: Card | null; onClose(): void; onJump(hash: string): void }) {
+export default function Sheet({ card, onClose, onJump }: { card: Card | null; onClose(): void; onJump(jump: { href: string; clip?: string }): void }) {
   const [shown, setShown] = useState<Card | null>(card); // keeps the text while it slides out
   const title = useRef<HTMLHeadingElement>(null);
   const back = useRef<HTMLElement | null>(null);
@@ -48,7 +48,21 @@ export default function Sheet({ card, onClose, onJump }: { card: Card | null; on
             {c.name}
           </h2>
           <p className="sheet-kind">{c.kind}</p>
-          {c.text.map((t) => (
+          <p>{c.text[0]}</p>
+          <div className="sheet-links">
+            {c.links.map((l) => (
+              <a key={l.href} className="go" href={l.href} target={l.href.startsWith("mailto") ? undefined : "_blank"} rel="noopener noreferrer">
+                {l.label}
+                <ArrowIcon size={14} />
+              </a>
+            ))}
+            {c.jump && (
+              <button type="button" className="textbtn" onClick={() => onJump(c.jump!)}>
+                {c.jump.label}
+              </button>
+            )}
+          </div>
+          {c.text.slice(1).map((t) => (
             <p key={t}>{t}</p>
           ))}
           {c.facts && (
@@ -61,19 +75,6 @@ export default function Sheet({ card, onClose, onJump }: { card: Card | null; on
               ))}
             </dl>
           )}
-          <div className="sheet-links">
-            {c.links.map((l) => (
-              <a key={l.href} className="go" href={l.href} target={l.href.startsWith("mailto") ? undefined : "_blank"} rel="noopener noreferrer">
-                {l.label}
-                <ArrowIcon size={14} />
-              </a>
-            ))}
-            {c.jump && (
-              <button type="button" className="textbtn" onClick={() => onJump(c.jump!.href)}>
-                {c.jump.label}
-              </button>
-            )}
-          </div>
         </>
       )}
     </aside>

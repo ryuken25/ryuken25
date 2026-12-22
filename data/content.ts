@@ -32,7 +32,7 @@ export const intro =
 export const introLink = "change how it moves";
 
 export const now = {
-  heading: "Everything on this island is a real project.",
+  heading: "Almost everything on this island is something I made.",
   text: "The warung is a client's website. The cat is mine. He gets a research credit on one of my animation channels. Pick anything to find out what it is.",
   doing:
     "Right now I'm working on Menaut and Kodemeja, and testing Kodemeja at the warung on this island.",
@@ -279,7 +279,7 @@ export const projects: Project[] = [
     status: "private",
     line: "50+ bots for clients. Scraping, Telegram, web flows and bulk jobs.",
     notes: [
-      "Most of this is private client work, so there's nothing public to link. I'm happy to walk through how they work in an interview.",
+      "Most of this is private client work, so there's nothing public to link. I'm happy to walk you through how they work on a call.",
       "Typical jobs: browser automation and scraping with Playwright, Telegram and web task flows, scheduled and bulk-processing runs.",
     ],
     role: "Design, build, debugging and handover.",
@@ -425,7 +425,6 @@ export interface EditLayerData {
   start: number;
   end: number;
   keys: number[];
-  look: "clip" | "sketch" | "clay" | "film";
   // a five second cut of real episodes; keys sit on its cuts
   video?: string;
   poster?: string;
@@ -444,7 +443,6 @@ export const edits: EditLayerData[] = [
     start: 0,
     end: 0.25,
     keys: [0.2, 0.4, 0.6, 0.8],
-    look: "sketch",
     video: "/edits/sketsa.mp4",
     poster: "/edits/sketsa.webp",
   },
@@ -459,7 +457,6 @@ export const edits: EditLayerData[] = [
     start: 0.25,
     end: 0.5,
     keys: [0.2, 0.4, 0.6, 0.8],
-    look: "clay",
     video: "/edits/sengaja.mp4",
     poster: "/edits/sengaja.webp",
   },
@@ -474,7 +471,6 @@ export const edits: EditLayerData[] = [
     start: 0.5,
     end: 0.75,
     keys: [0.2, 0.55, 0.75],
-    look: "film",
   },
   {
     id: "nyelip",
@@ -487,6 +483,5 @@ export const edits: EditLayerData[] = [
     start: 0.75,
     end: 1,
     keys: [0.1, 0.45, 0.8],
-    look: "clip",
   },
 ];

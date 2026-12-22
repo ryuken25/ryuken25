@@ -337,16 +337,19 @@ export default function Site() {
     };
   }, [labels, measure, onScroll, railOf, stopJump]);
 
+  /** park the edit timeline at the start of one clip */
+  function showClip(id: string) {
+    const clip = edits.find((e) => e.id === id);
+    if (!clip) return;
+    setEditP(clip.start + 0.01);
+    setPlaying(false);
+  }
+
   // ---------- picking objects ----------
   function pick(id: string | null) {
     selY.current = window.scrollY;
     if (id) setMotion(false);
-    const clip = edits.find((e) => id === `e:${e.id}`);
-    if (clip) {
-      // the panel and the timeline agree with the sheet
-      setEditP(clip.start + 0.01);
-      setPlaying(false);
-    }
+    if (id?.startsWith("e:")) showClip(id.slice(2)); // panel, timeline and sheet agree
     setSel(id);
   }
   const closeSheet = useCallback(() => setSel(null), []);
@@ -400,7 +403,7 @@ export default function Site() {
   }, [playing, stop]);
   // clips can be moved, so the timeline reports where the playhead is inside one
   const onEditActive = useCallback((id: string | null, at: number) => {
-    setEditActive(id);
+    if (id) setEditActive(id); // over a gap, the last clip stays on
     api.current?.setActive("works", id, at);
   }, []);
 
@@ -540,10 +543,17 @@ export default function Site() {
                   <small>{editLayer.kind}</small>
                 </h3>
                 <p>{editLayer.text}</p>
-                <a className="go" href={editLayer.href} target="_blank" rel="noopener noreferrer">
-                  {editLayer.handle}
-                  <ArrowIcon size={14} />
-                </a>
+                <p className="edit-links">
+                  {editLayer.video && (
+                    <button type="button" className="textbtn" onClick={() => pick(`e:${editLayer.id}`)}>
+                      Watch the clip
+                    </button>
+                  )}
+                  <a className="go" href={editLayer.href} target="_blank" rel="noopener noreferrer">
+                    {editLayer.handle}
+                    <ArrowIcon size={14} />
+                  </a>
+                </p>
               </div>
             </div>
             <Timeline
@@ -552,8 +562,14 @@ export default function Site() {
               p={editP}
               timecode={timecode(editP)}
               ticks={editTicks}
-              onScrub={setEditP}
-              onLayer={(l) => setEditP(l.start + 0.004)}
+              onScrub={(x) => {
+                setPlaying(false); // it stays where you leave it
+                setEditP(x);
+              }}
+              onLayer={(l) => {
+                setPlaying(true);
+                setEditP(l.start + 0.004);
+              }}
               onActive={onEditActive}
               playing={playing}
               onPlay={() => setPlaying((x) => !x)}
@@ -642,7 +658,10 @@ export default function Site() {
         )}
       </main>
 
-      <Sheet card={sel ? cardFor(sel) : null} onClose={closeSheet} onJump={(h) => goTo(h.slice(1))} />
+      <Sheet card={sel ? cardFor(sel) : null} onClose={closeSheet} onJump={(j) => {
+          if (j.clip) showClip(j.clip);
+          goTo(j.href.slice(1));
+        }} />
       {motion && <CurveEditor onCommit={replay} onClose={closeMotion} />}
       <Dock
         ref={dock}

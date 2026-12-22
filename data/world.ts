@@ -10,7 +10,7 @@ export interface WorldSpot {
   kind: string;
   text: string;
   link?: { label: string; href: string };
-  jump?: { label: string; href: string };
+  jump?: { label: string; href: string; clip?: string };
 }
 
 export const worldSpots: WorldSpot[] = [
@@ -39,7 +39,7 @@ export const worldSpots: WorldSpot[] = [
     kind: "Client work, plus VFX",
     text: "Website and ordering system for a photo and video studio in Denpasar. Some of the VFX edits in their films are mine too.",
     link: { label: "mellogang.wyna.dev", href: "https://mellogang.wyna.dev/" },
-    jump: { label: "See the edit timeline", href: "#edits" },
+    jump: { label: "See the edit timeline", href: "#edits", clip: "mellogang-vfx" },
   },
   {
     id: "clay",
@@ -48,7 +48,7 @@ export const worldSpots: WorldSpot[] = [
     kind: "TikTok, 3D clay animation",
     text: "Clay-style 3D animation I make with my partner. Each episode asks why an everyday object is made the way it is.",
     link: { label: "@emangsengaja.animation", href: "https://www.tiktok.com/@emangsengaja.animation" },
-    jump: { label: "See the edit timeline", href: "#edits" },
+    jump: { label: "See the edit timeline", href: "#edits", clip: "sengaja" },
   },
   {
     id: "cat",
@@ -57,7 +57,7 @@ export const worldSpots: WorldSpot[] = [
     kind: "TikTok, 2D and 3D animation",
     text: "Short animations that mix 2D and 3D, starring a character called Logi. Ben the cat is credited as research partner. That's him.",
     link: { label: "@sketsalogika", href: "https://www.tiktok.com/@sketsalogika" },
-    jump: { label: "See the edit timeline", href: "#edits" },
+    jump: { label: "See the edit timeline", href: "#edits", clip: "sketsa" },
   },
   {
     id: "phone",
@@ -66,7 +66,7 @@ export const worldSpots: WorldSpot[] = [
     kind: "TikTok, clips",
     text: "My clipping channel. I find the small moments buried in long videos and cut them into short ones.",
     link: { label: "@momentnyelip", href: "https://www.tiktok.com/@momentnyelip" },
-    jump: { label: "See the edit timeline", href: "#edits" },
+    jump: { label: "See the edit timeline", href: "#edits", clip: "nyelip" },
   },
   {
     id: "books",
@@ -96,7 +96,7 @@ export interface Card {
   video?: string; // looped, muted, 9:16
   facts?: { k: string; v: string }[];
   links: { label: string; href: string }[];
-  jump?: { label: string; href: string };
+  jump?: { label: string; href: string; clip?: string };
 }
 
 export const tiktoks = edits.filter((e) => e.href.includes("tiktok"));

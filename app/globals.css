@@ -98,7 +98,8 @@ button {
   padding: 0;
   cursor: pointer;
 }
-section:focus {
+section:focus,
+article:focus {
   outline: none;
 }
 :focus-visible {
@@ -201,6 +202,7 @@ section:focus {
 .still-scene {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   opacity: 0;
   transition: opacity 500ms;
 }
@@ -635,8 +637,13 @@ dt {
 .s-experience .panel {
   max-width: min(25em, 33.5vw);
 }
-.edit .go {
-  display: inline-block;
+.edit-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 1em;
+}
+.panel .edit-links {
   margin-top: 1em;
 }
 .years {
@@ -962,7 +969,8 @@ dt {
   color: #fff;
 }
 .rail a:focus-visible,
-.motion-btn:focus-visible {
+.motion-btn:focus-visible,
+.dock .theme-toggle:focus-visible {
   outline-color: var(--yellow);
   outline-offset: -2px;
 }
@@ -1084,10 +1092,9 @@ dt {
 }
 .sheet-links {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  margin-top: 1.6em;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin: 1.1em 0 1.3em;
 }
 
 .ce {
