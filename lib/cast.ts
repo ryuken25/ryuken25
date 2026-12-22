@@ -7,8 +7,8 @@ export interface Say {
   who: Who;
   text: string;
   ms?: number; // reading time; default from text length
-  /** viewport px of the speaker's head, read every frame the bubble is up; null hides it */
-  anchor: () => { x: number; y: number } | null;
+  /** viewport px of the speaker's head, and its radius when that varies, read every frame the bubble is up; null hides it */
+  anchor: () => { x: number; y: number; r?: number } | null;
 }
 
 export interface CastEvents {

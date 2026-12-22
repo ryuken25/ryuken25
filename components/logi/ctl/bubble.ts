@@ -69,6 +69,8 @@ export interface BubbleRoom {
   boxes: Box[];
 }
 
+type Spot = { x: number; y: number; r?: number };
+
 export class Bubble {
   el = document.createElement("div");
   up = false;
@@ -83,7 +85,8 @@ export class Bubble {
   private dy = 0;
   private placed = false;
   private tail = { x: 0, y: 0 };
-  private at = { x: NaN, y: NaN };
+  private at = { x: NaN, y: NaN, r: 0 };
+  private lim = 1e4;
   private age = 0;
   private boil = -1;
   private lost = 0;
@@ -93,7 +96,8 @@ export class Bubble {
     this.el.className = `logi-say by-${who}`;
     for (let i = 0; i < 2; i++) this.paths.push(this.svg.appendChild(document.createElementNS(NS, "path")));
     this.el.append(this.svg, this.p);
-    this.el.addEventListener("click", () => this.hide());
+    // the tap that made her speak also ends as a click, on whatever is under the finger by then
+    this.el.addEventListener("click", () => this.age > 0.4 && this.hide());
     layer.append(this.el);
   }
 
@@ -129,7 +133,7 @@ export class Bubble {
     this.h = this.el.offsetHeight;
     this.svg.setAttribute("viewBox", `${-PAD} ${-PAD} ${this.w + PAD * 2} ${this.h + PAD * 2}`);
   }
-  private place(a: { x: number; y: number }, room: BubbleRoom) {
+  private place(a: Spot, room: BubbleRoom) {
     const wide = this.w;
     if (this.fit(a, room) < 0.9 || wide < 150 || this.folded) return;
     this.folded = true; // once for each line
@@ -143,9 +147,9 @@ export class Bubble {
   }
   private folded = false;
   private cost = 0;
-  private fit(a: { x: number; y: number }, room: BubbleRoom) {
+  private fit(a: Spot, room: BubbleRoom) {
     const { w, h } = this;
-    const hd = room.head;
+    const hd = Math.max(room.head, a.r ?? 0);
     const tries: [number, number][] = [];
     for (const k of [0.5, 0.25, 0.75, 0.08, 0.92]) tries.push([-w * k, -hd - TAIL - h]);
     for (const y of [-0.75, -0.35, -1.1]) tries.push([hd + TAIL, h * y], [-hd - TAIL - w, h * y]);
@@ -193,13 +197,15 @@ export class Bubble {
       return false;
     }
     let fresh = false;
-    if (!this.placed || (!flying && Math.hypot(a.x - this.at.x, a.y - this.at.y) > 40)) {
+    if (!this.placed || (!flying && (Math.hypot(a.x - this.at.x, a.y - this.at.y) > 40 || Math.abs((a.r ?? 0) - this.at.r) > 12))) {
       const r = room();
       this.place(a, r);
-      this.at = { ...a };
+      this.at = { x: a.x, y: a.y, r: a.r ?? 0 };
+      this.lim = r.right - this.w - 8;
       fresh = true;
     }
-    const x = a.x + this.dx;
+    // between two placings the speaker may drift; the words never leave the window
+    const x = Math.max(8, Math.min(this.lim, a.x + this.dx));
     const y = a.y + this.dy;
     const move = `${x.toFixed(1)}px ${(y + (inDoc ? window.scrollY : 0)).toFixed(1)}px`;
     if (move !== this.moved) {
@@ -207,9 +213,10 @@ export class Bubble {
       this.el.style.translate = this.moved = move; // the property, so the pop can scale on top of it
     }
     // tail tip: towards the head, stopping short of it
-    const cx = Math.min(this.w, Math.max(0, -this.dx));
+    const ox = a.x - x;
+    const cx = Math.min(this.w, Math.max(0, ox));
     const cy = Math.min(this.h, Math.max(0, -this.dy));
-    const vx = -this.dx - cx;
+    const vx = ox - cx;
     const vy = -this.dy - cy;
     const len = Math.hypot(vx, vy) || 1;
     const reach = Math.min(TAIL + 3, len);

@@ -185,7 +185,14 @@ export function addTirta(kit: Kit, spot: Spot, reduced: boolean): Tirta {
       if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1.05) return null;
       return { x: ((v.x + 1) / 2) * kit.view.width, y: ((1 - v.y) / 2) * kit.view.height };
     };
-    const anchor = () => (shown && !dead ? locate() : null);
+    // the middle of her face, and how big it is right now
+    const anchor = () => {
+      const top = shown && !dead ? locate() : null;
+      const cam = kit.view?.camera;
+      if (!top || !cam || !kit.view) return null;
+      const r = (0.27 * TIRTA_SCALE * kit.view.height) / (2 * v.setFromMatrixPosition(head.matrixWorld).distanceTo(cam.position) * Math.tan((cam.fov * Math.PI) / 360));
+      return { x: top.x, y: top.y + r, r };
+    };
 
     const start = (a: Act, then?: () => void) => {
       after?.(); // whoever waited for the last one is not left hanging
