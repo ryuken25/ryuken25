@@ -81,3 +81,28 @@ a screenshot, duck, flashlight (night), cover eyes then sunglasses (day), wave t
 celebrate, "PLEASE." sign, dizzy.
 Each one needs real acting: anticipation, key poses, timing, follow through, a readable silhouette. A standing
 drawing sliding along a curve is not a jump.
+
+## Clip ids (fixed names, the controller calls these)
+Clip format and pose type are defined by the Rig owner in `components/logi/rig/types.ts`.
+- Movement (Rig owner writes these first, they set the quality bar): `idle`, `walk`, `run`, `runBack`, `brake`,
+  `turn`, `anticipate`, `air` (rise, apex, fall chosen from vertical speed), `land` (power 0 soft .. 1 heavy),
+  `recover`, `slip`, `panic` (freefall), `splat` (flat on the floor, holds), `getUp`, `climb`, `hang`, `pullUp`,
+  `sit`, `sleep`, `wake`, `poofOut`, `poofIn` (fast travel), `ride` (balancing on the moving playhead), `dizzy`.
+- Acting (Clips owners): `glasses`, `wave`, `intro`, `balance`, `lookDown`, `cautious`, `runUp`, `envelope`,
+  `throw`, `pointL`, `pointR`, `planned` (dusts himself off after the splat), `study`, `kanji`, `eureka`,
+  `hungry`, `eat`, `scan`, `ordered`, `clapper`, `cameraOp`, `thatsMe`, `rest`, `present`, `returnGrab`,
+  `returnArrive`, `flashlight`, `coverEyes`, `shades`, `waveTirta`, `benReact`, `embarrassed`, `celebrate`,
+  `please`, `peek`, `duck`, `tapped` (reaction to a tap on Logi), `shrug`.
+- The 30 numbered animations are chains of these, e.g. a01 = `air` + `land` + `recover`, a16 = `panic` + `splat`
+  + `getUp` + `planned`. The lab plays both single clips and the 30 chains.
+
+## Sound ids (fixed names)
+`step`, `stepRun`, `prep`, `whoosh`, `whistle`, `panic`, `landSoft`, `landHeavy`, `skid`, `glasses`, `paper`,
+`envelope`, `notebook`, `pencil`, `chime`, `growl`, `shutter`, `clapper`, `scan`, `ordered`, `celebrate`,
+`confused`, `sigh`, `snore`, `wake`, `fly`, `pop`, `poof`, and voice `voxHup`, `voxEh`, `voxWah`, `voxWhoa`,
+`voxOof`, `voxHmm`, `voxAha`, `voxYosh`.
+
+## Ports and scratch
+rig 4310, ctl 4320, tirta 4330, sfx 4340. Scratch in `/tmp/<your name>/`. Screenshot helpers you may copy:
+`/home/user/wt/w.js` (scroll to a section and click a 3D object) and `/home/user/wt/g.py` (contact sheet).
+The machine has few cores: run one dev server or one build at a time, stop servers you started when you finish.
