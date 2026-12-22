@@ -34,7 +34,9 @@ export type PropKind =
   | "cloud" // the poof, v = phase 0..1
   | "lines" // speed lines, v = strength 0..1, rot = direction they trail to
   | "zzz" // v = phase 0..1
-  | "stars"; // dizzy, v = phase 0..1
+  | "stars" // dizzy, v = phase 0..1
+  | "kanji" // a flash card
+  | "balloon"; // held by its string
 
 export interface Prop {
   k: PropKind;
