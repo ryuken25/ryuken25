@@ -36,6 +36,7 @@ import { buildWorks, worksPoses } from "./works";
 import { buildStory, storyPose } from "./story";
 import { buildContact, contactPose } from "./contact";
 import { CUT_AFTER, STOPS, storyYear } from "./path";
+import { SOFTWARE_GL } from "@/lib/gl";
 import { ease } from "./kit";
 import { curveEase } from "@/lib/curve";
 import type { Pose, WorldPart } from "./types";
@@ -45,7 +46,7 @@ export interface JourneyApi {
   setNight(on: boolean): void;
   nudge(): void; // a small dolly, so an edited curve can be felt right away
   focus(id: string | null, panX?: number): void; // panX: -1..1, where the object lands on wide screens
-  setActive(world: "works" | "story", key: string | null): void;
+  setActive(world: "works" | "story", key: string | null, at?: number): void;
   setPaused(paused: boolean): void;
   dispose(): void;
   screenOf(id: string): { x: number; y: number } | null; // for automated QA
@@ -73,7 +74,16 @@ const SKY: [number, string, string, string, number, number, number][] = [
   [1.0, "#f3c9b0", "#f6e7d6", "#ffd2a8", 1.6, 0.9, 0.15],
 ];
 
-export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): JourneyApi {
+// Lets the browser handle input between two heavy steps.
+const breathe = () => new Promise<void>((r) => setTimeout(r));
+
+function drawsInSoftware(gl: WebGLRenderingContext | WebGL2RenderingContext) {
+  const ext = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  return SOFTWARE_GL.test(name);
+}
+
+export async function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): Promise<JourneyApi> {
   const { reduced } = opts;
   const small = Math.min(window.innerWidth, window.innerHeight) < 600;
   const light = small || (navigator.hardwareConcurrency || 8) <= 4;
@@ -100,13 +110,23 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
   sun.shadow.radius = 4;
   scene.add(sun, sun.target);
 
+  // Without a GPU, or on one that cannot keep up, the scene stops moving by
+  // itself. It draws only while something changes: scroll, pointer, a picked object.
+  // ?qa keeps full quality on slow machines, for screenshots and recordings.
+  const full = window.location.search.includes("qa");
+  let calm = !full && drawsInSoftware(renderer.getContext());
+  let awakeUntil = 0;
+  const wake = (ms = 900) => {
+    awakeUntil = Math.max(awakeUntil, performance.now() + ms);
+  };
+
   const kit = new Kit(25, shadows);
-  const parts: WorldPart[] = [
-    buildHome(kit, reduced, light),
-    buildWorks(kit, reduced, light),
-    buildStory(kit, reduced, light),
-    buildContact(kit, reduced, light),
-  ];
+  kit.loader.manager.onProgress = () => wake(300);
+  const parts: WorldPart[] = [];
+  for (const build of [buildHome, buildWorks, buildStory, buildContact]) {
+    parts.push(build(kit, reduced, light));
+    await breathe();
+  }
   parts.forEach((p, i) => {
     p.root.position.copy(ORIGINS[i]);
     scene.add(p.root);
@@ -130,7 +150,8 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
     // keep clouds out of the islands
     for (const o of ORIGINS) if (g.position.distanceTo(o) < 12) g.position.y += 14;
     // around the first island they stay low and far back, clear of the name
-    if (g.position.x < 36) g.position.set(g.position.x, -13 + kit.rand() * 9, Math.min(g.position.z, -14 - kit.rand() * 34));
+    // and to the right, clear of the intro text
+    if (g.position.x < 36) g.position.set(Math.max(g.position.x, 3 + kit.rand() * 33), -19 + kit.rand() * 8, Math.min(g.position.z, -14 - kit.rand() * 34));
     g.userData.size = 0.9 + kit.rand() * 1.2;
     g.userData.sp = 0.15 + kit.rand() * 0.25;
     scene.add(g);
@@ -251,8 +272,8 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
     const st = STOPS[i];
     const frac = pos - i;
     if (frac <= st.dwell || i === STOPS.length - 1) return phaseOf(i);
-    // the light changes a little ahead of the camera, so incoming text is readable
-    const k = ease(Math.min(1, ((frac - st.dwell) / (1 - st.dwell)) * 1.5));
+    // the light turns once the old text has faded and before the new text arrives
+    const k = ease(Math.min(1, Math.max(0, ((frac - st.dwell) / (1 - st.dwell) - 0.22) * 2.6)));
     return phaseOf(i) + (phaseOf(i + 1) - phaseOf(i)) * k;
   }
 
@@ -265,9 +286,9 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
   let nightOn = opts.night;
   let nightK = nightOn ? 1 : 0;
   let nudgeT = 1;
-  let introT = opts.intro && !reduced ? 0 : 1;
+  let introT = opts.intro && !reduced && !calm ? 0 : 1;
   let slow = 0; // running average frame time, to lower the resolution on weak GPUs
-  let ratio = Math.min(window.devicePixelRatio || 1, light ? 1.5 : 1.75);
+  let ratio = calm ? 0.75 : Math.min(window.devicePixelRatio || 1, light ? 1.5 : 1.75);
   let disposed = false;
   let hovered: Spot | null = null;
   let focused: Spot | null = null;
@@ -288,6 +309,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
   function resize() {
     width = host.clientWidth || 1;
     height = host.clientHeight || 1;
+    wake(400);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -333,6 +355,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
     down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, lastX: e.clientX };
   };
   const onMove = (e: PointerEvent) => {
+    wake();
     mouse.set((e.clientX / width) * 2 - 1, (e.clientY / height) * 2 - 1);
     if (down) {
       const dx = e.clientX - down.lastX;
@@ -412,6 +435,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
     raf = requestAnimationFrame(frame);
     if (paused) return;
     const raw = clock.getDelta();
+    if (calm && performance.now() > awakeUntil) return;
     const dt = Math.min(raw, 0.05);
     t += dt;
 
@@ -438,7 +462,8 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
       focused.group.getWorldPosition(focusPose.look);
       focusPose.look.y += focused.labelAt.y * 0.45;
       tmp.subVectors(want.pos, focusPose.look).setY(0).normalize();
-      const dist = isPhone() ? 6.2 : 4.6 + focused.labelAt.y;
+      // frames in the gallery need air, or their neighbours crowd the list
+      const dist = isPhone() ? 6.2 : focused.id.startsWith("p:") ? 8 : 4.6 + focused.labelAt.y;
       focusPose.pos.copy(focusPose.look).addScaledVector(tmp, dist);
       focusPose.pos.y += 1.4;
       framePose(focusPose, isPhone() ? 0 : focusX, isPhone() ? 0.42 : 0);
@@ -545,7 +570,7 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
 
     for (const c of clouds) {
       if (!reduced) c.position.x += dt * c.userData.sp;
-      if (c.position.x > 135) c.position.set(-35, -13 + kit.rand() * 9, -14 - Math.abs(c.position.z) * 0.6);
+      if (c.position.x > 135) c.position.set(-35, -19 + kit.rand() * 8, -14 - Math.abs(c.position.z) * 0.6);
       // a cloud shrinks away before it can block the lens
       const d = c.position.distanceTo(camera.position);
       const near = Math.min(1, Math.max(0, (d - 15) / 9));
@@ -557,6 +582,8 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
 
     // drop resolution once or twice if the GPU cannot keep up
     slow += (raw - slow) * 0.04;
+    if (full) return;
+    if (t - t0 > 2 && slow > 0.045 && ratio <= 0.8) calm = true;
     if (t - t0 > 2 && slow > 0.026 && ratio > 0.8) {
       ratio = Math.max(0.75, ratio * 0.75);
       slow = 0;
@@ -564,25 +591,38 @@ export function createJourney(host: HTMLElement, tip: HTMLElement, opts: Opts): 
       resize();
     }
   }
+  // Shaders compile off the main thread where the browser can do it, one world
+  // at a time. The later worlds follow once the first one is on screen.
+  const compile = async (i: number) => {
+    parts.forEach((p, n) => (p.root.visible = n === i));
+    await renderer.compileAsync(scene, camera).catch(() => {});
+  };
+  await compile(0);
+  wake(400);
   frame();
 
   return {
     setPos(p) {
+      if (p !== posTarget) wake(1500);
       posTarget = p;
     },
     setNight(on) {
       nightOn = on;
+      wake(2500);
     },
     nudge() {
       if (!reduced) nudgeT = 0;
+      wake(1600);
     },
     focus(id, panX = 0) {
       focusX = panX;
+      wake(2500);
       focused = id ? kit.spots.find((s) => s.id === id || s.id === `${id}~walk`) ?? null : null;
       if (focused) tip.classList.remove("on");
     },
-    setActive(world, key) {
-      parts[world === "works" ? 1 : 2].setActive?.(key);
+    setActive(world, key, at) {
+      if (currentStop() === "edits") wake(400);
+      parts[world === "works" ? 1 : 2].setActive?.(key, at);
     },
     screenOf(id) {
       const s = kit.spots.find((x) => x.id === id);

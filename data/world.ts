@@ -21,7 +21,7 @@ export const worldSpots: WorldSpot[] = [
     kind: "Client work",
     text: "Website for a small family warung in Candikuning, Bedugul that smokes its own beef brisket and chicken. Menu, story, opening hours, Indonesian and English, and booking that lands straight in their WhatsApp.",
     link: { label: "warkopmangsiko.com", href: "https://warkopmangsiko.com" },
-    jump: { label: "See it in Work", href: "#work" },
+    jump: { label: "See the project", href: "#work-warkop" },
   },
   {
     id: "farm",
@@ -30,7 +30,7 @@ export const worldSpots: WorldSpot[] = [
     kind: "Live",
     text: "A planting simulator for farmers in the Bali highlands. Pick a crop and a place, like Bedugul at 1,232 m, and it runs the season on a 16-day weather forecast, then climate averages, and warns you about what will go wrong.",
     link: { label: "pertanian.wyna.dev", href: "https://pertanian.wyna.dev/" },
-    jump: { label: "See it in Work", href: "#work" },
+    jump: { label: "See it in the gallery", href: "#code" },
   },
   {
     id: "camera",
@@ -64,7 +64,7 @@ export const worldSpots: WorldSpot[] = [
     object: "The phone on a ring light",
     name: "Moment Nyelip",
     kind: "TikTok, clips",
-    text: "My clipping channel. I find the small moments buried in long videos and cut them into short ones. Still early.",
+    text: "My clipping channel. I find the small moments buried in long videos and cut them into short ones.",
     link: { label: "@momentnyelip", href: "https://www.tiktok.com/@momentnyelip" },
     jump: { label: "See the edit timeline", href: "#edits" },
   },
@@ -75,7 +75,7 @@ export const worldSpots: WorldSpot[] = [
     kind: "Live",
     text: "Exam prep for Japan's caregiver certification (介護福祉士), readable in kanji, kanji with furigana, or Indonesian. 13 sections, 152 levels.",
     link: { label: "kaigo.wyna.dev", href: "https://kaigo.wyna.dev" },
-    jump: { label: "See it in Work", href: "#work" },
+    jump: { label: "See the project", href: "#work-kaigo" },
   },
   {
     id: "mail",
@@ -93,6 +93,7 @@ export interface Card {
   name: string;
   text: string[];
   img?: string;
+  video?: string; // looped, muted, 9:16
   facts?: { k: string; v: string }[];
   links: { label: string; href: string }[];
   jump?: { label: string; href: string };
@@ -117,9 +118,8 @@ export const yearCards: Record<string, Card> = {
   },
   "2024": {
     kind: "2024",
-    name: "Freelance, year two",
-    text: ["Still freelancing: web apps, scraping pipelines and internal tools for clients."],
-    facts: [{ k: "Certificate", v: `${credentials[3].what}, ${credentials[3].who}` }],
+    name: credentials[3].what,
+    text: [`A certificate from ${credentials[3].who}, taken alongside client work.`],
     links: [],
   },
   "2025": {
@@ -177,7 +177,7 @@ export function cardFor(rawId: string): Card | null {
   if (id.startsWith("e:")) {
     const e = edits.find((x) => x.id === id.slice(2));
     if (!e) return null;
-    return { kind: e.kind, name: e.name, text: [e.text], links: [{ label: e.handle, href: e.href }] };
+    return { kind: e.kind, name: e.name, text: [e.text], img: e.poster, video: e.video, links: [{ label: e.handle, href: e.href }] };
   }
   if (id.startsWith("y:")) return yearCards[id.slice(2)] ?? null;
   if (id === "about") return yearCards["2027"];

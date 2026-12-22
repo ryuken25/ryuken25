@@ -166,7 +166,13 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
   film.add(floor);
 
   // one tall screen per channel
-  const screens: { id: string; spot: Spot; canvas: HTMLCanvasElement; tex: CanvasTexture; look: string; glow: MeshBasicMaterial }[] = [];
+  let lastDraw = -1;
+  let clipAt = 0; // where the playhead is inside the active clip, 0..1
+  const paint = (s: { canvas: HTMLCanvasElement; tex: CanvasTexture }, src: CanvasImageSource) => {
+    s.canvas.getContext("2d")!.drawImage(src, 0, 0, s.canvas.width, s.canvas.height);
+    s.tex.needsUpdate = true;
+  };
+  const screens: { id: string; spot: Spot; canvas: HTMLCanvasElement; tex: CanvasTexture; look: string; glow: MeshBasicMaterial; video?: HTMLVideoElement; poster?: HTMLImageElement; src?: string }[] = [];
   edits.forEach((e, i) => {
     const s = kit.spot(`e:${e.id}`, film, 2.4);
     const a = (i - 1.5) * 0.42;
@@ -174,8 +180,9 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
     s.group.rotation.y = -a;
     s.baseY = 0.36;
     const canvas = document.createElement("canvas");
-    canvas.width = SCREEN_W;
-    canvas.height = SCREEN_H;
+    const res = e.video ? 4 : 1; // real footage needs real pixels
+    canvas.width = SCREEN_W * res;
+    canvas.height = SCREEN_H * res;
     const tex = new CanvasTexture(canvas);
     tex.colorSpace = SRGBColorSpace;
     kit.textures.push(tex);
@@ -201,9 +208,19 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
     const halo = new Mesh(new PlaneGeometry(sw + 0.3, sh + 0.3), glowMat);
     halo.position.set(0, 0.55 + sh / 2, -0.06);
     s.group.add(halo);
-    const scr = { id: e.id, spot: s, canvas, tex, look: e.look, glow: glowMat };
-    drawLook(scr.canvas, scr.look, 0.6);
-    tex.needsUpdate = true;
+    const scr: (typeof screens)[number] = { id: e.id, spot: s, canvas, tex, look: e.look, glow: glowMat, src: e.video };
+    if (e.poster) {
+      const img = new Image();
+      img.onload = () => {
+        paint(scr, img);
+        lastDraw = -1;
+      };
+      img.src = e.poster;
+      scr.poster = img;
+    } else {
+      drawLook(scr.canvas, scr.look, 0.6);
+      tex.needsUpdate = true;
+    }
     screens.push(scr);
   });
 
@@ -310,28 +327,60 @@ export function buildWorks(kit: Kit, reduced: boolean, light: boolean): WorldPar
   }
 
   let active: string | null = edits[0].id;
-  let lastDraw = -1;
+
+  // The timeline's playhead owns the clock. The video only follows it, so
+  // scrubbing the timeline scrubs the footage.
+  function follow(s: (typeof screens)[number]) {
+    if (!s.video) {
+      const v = document.createElement("video");
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = "auto";
+      v.src = s.src!;
+      s.video = v;
+    }
+    const v = s.video;
+    if (v.readyState < 1) return;
+    const want = clipAt * v.duration;
+    const off = want - v.currentTime;
+    const moving = !reduced && performance.now() - movedAt < 160;
+    if (Math.abs(off) > (moving ? 0.25 : 0.04) && !v.seeking) v.currentTime = Math.min(want, v.duration - 0.05);
+    if (moving && v.paused) v.play().catch(() => {});
+    else if (!moving && !v.paused) v.pause();
+    if (v.readyState >= 2) paint(s, v);
+  }
+  let movedAt = 0;
 
   return {
     root,
     spin,
-    setActive(key) {
+    setActive(key, at = 0) {
+      if (key !== active) {
+        const old = screens.find((s) => s.id === active);
+        old?.video?.pause();
+        lastDraw = -1;
+      }
+      if (at !== clipAt) movedAt = performance.now();
       active = key;
-      lastDraw = -1;
+      clipAt = at;
     },
     update(t, dt, night, near) {
-      if (!near) return;
+      if (!near) {
+        for (const s of screens) s.video?.pause();
+        return;
+      }
       for (const s of screens) {
         const on = s.id === active;
         s.glow.opacity += ((on ? 0.32 : 0) - s.glow.opacity) * Math.min(1, dt * 6);
         const sc = s.spot.group.scale.x + ((on ? 1.08 : 1) - s.spot.group.scale.x) * Math.min(1, dt * 6);
         s.spot.group.scale.setScalar(sc);
       }
-      const q = Math.floor(t * 20);
+      const q = Math.floor(t * 30);
       if (q !== lastDraw) {
         lastDraw = q;
         const s = screens.find((x) => x.id === active);
-        if (s) {
+        if (s?.src) follow(s);
+        else if (s) {
           drawLook(s.canvas, s.look, reduced ? 0.6 : (t * 0.35) % 1);
           s.tex.needsUpdate = true;
         }

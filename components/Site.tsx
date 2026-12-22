@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { contact, edits, intro, introLink, now, projects, site } from "@/data/content";
 import { cardFor, labelFor, tiktoks, worldSpots, yearCards } from "@/data/world";
 import { curveEase, loadCurve } from "@/lib/curve";
+import { SOFTWARE_GL } from "@/lib/gl";
 import { CUT_AFTER, STOPS, YEARS, YEAR_MAX, YEAR_MIN, activeYearOf, storyFrac, storyYear, type StopId } from "./world/path";
 import type { JourneyApi } from "./world/engine";
 import Bands, { bands, hostOf } from "./Bands";
@@ -40,7 +41,7 @@ const storyLayers: TLayer[] = [
 ];
 const storyTicks = [2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027].map((y) => ({ at: yp(y), label: y === 2027 ? "Now" : `'${String(y).slice(2)}` }));
 const editLayers: TLayer[] = edits.map((e) => ({ id: e.id, label: e.handle, color: e.color, start: e.start, end: e.end, keys: e.keys }));
-const editTicks = [0, 4, 8, 12, 16].map((s) => ({ at: s / LOOP_SECONDS, label: `${s}s` }));
+const editTicks = [0, 5, 10, 15].map((s) => ({ at: s / LOOP_SECONDS, label: `${s}s` }));
 
 function timecode(p: number) {
   const total = p * LOOP_SECONDS;
@@ -60,12 +61,19 @@ const links = [
 
 const shelf = projects.filter((p) => !p.band);
 
-function hasWebGL() {
+// "soft" is a browser that draws WebGL on the CPU. It can show the scene, but
+// starting it costs seconds, so there it waits behind a still picture.
+function webgl(): "none" | "soft" | "gpu" {
   try {
     const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    const gl = (c.getContext("webgl2") || c.getContext("webgl")) as WebGLRenderingContext | null;
+    if (!gl) return "none";
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return SOFTWARE_GL.test(name) ? "soft" : "gpu";
   } catch {
-    return false;
+    return "none";
   }
 }
 
@@ -179,6 +187,9 @@ export default function Site() {
     geo.current.keys.forEach((top, n) => mid >= top && (k = n));
     setKey(y >= geo.current.max - 4 ? KEYS.length - 1 : k);
     dock.current?.set(railOf(y));
+    // text leaves with the light: gone before the sky turns under it
+    const out = pos - i > st.dwell ? Math.max(0, 1 - ((pos - i - st.dwell) / (1 - st.dwell)) * 3.2) : 1;
+    secs.current[Math.min(i, secs.current.length - 1)]?.style.setProperty("--out", out.toFixed(3));
     setYearAt(i < EXP ? YEAR_MIN : i > EXP ? YEAR_MAX : storyYear(pos - i));
     if (Math.abs(y - selY.current) > 120) setSel((s) => (s ? null : s));
   }, [railOf]);
@@ -235,7 +246,9 @@ export default function Site() {
       html.classList.add("motion");
     }
 
-    if (!hasWebGL()) html.classList.add("flat");
+    const gl = webgl();
+    if (gl === "none") html.classList.add("flat");
+    if (gl === "soft") html.classList.add("soft");
 
     measure();
     const { keys } = geo.current;
@@ -265,10 +278,10 @@ export default function Site() {
     // The page is complete without the scene, so three.js waits for a quiet moment.
     let dead = false;
     const boot = () =>
-      Promise.all([import("./world/engine"), document.fonts.ready]).then(([m]) => {
+      Promise.all([import("./world/engine"), document.fonts.ready]).then(async ([m]) => {
         if (dead || !stage.current || !tip.current) return;
         try {
-          api.current = m.createJourney(stage.current, tip.current, {
+          const made = await m.createJourney(stage.current, tip.current, {
             reduced: reduced.current,
             labels,
             sky: document.documentElement,
@@ -276,6 +289,8 @@ export default function Site() {
             intro: window.scrollY < 200,
             onPick: (id) => pick(id),
           });
+          if (dead) return made.dispose();
+          api.current = made;
         } catch {
           html.classList.add("flat");
           return;
@@ -285,7 +300,16 @@ export default function Site() {
         onScroll();
       });
     let idle = 0;
+    const INPUT = ["pointerdown", "pointermove", "wheel", "touchstart", "keydown", "scroll"] as const;
+    const onInput = () => {
+      for (const ev of INPUT) window.removeEventListener(ev, onInput);
+      boot();
+    };
     const whenLoaded = () => {
+      if (gl === "soft" && window.scrollY < 40) {
+        for (const ev of INPUT) window.addEventListener(ev, onInput, { passive: true });
+        return;
+      }
       idle = "requestIdleCallback" in window ? window.requestIdleCallback(boot, { timeout: 600 }) : (setTimeout(boot, 60) as unknown as number);
     };
     if (!html.classList.contains("flat")) {
@@ -298,6 +322,7 @@ export default function Site() {
       cancelAnimationFrame(raf);
       stopJump();
       window.removeEventListener("load", whenLoaded);
+      for (const ev of INPUT) window.removeEventListener(ev, onInput);
       if ("cancelIdleCallback" in window) window.cancelIdleCallback(idle);
       window.removeEventListener("scroll", sched);
       window.removeEventListener("resize", onResize);
@@ -306,7 +331,7 @@ export default function Site() {
       for (const ev of ["wheel", "touchstart", "keydown"] as const) window.removeEventListener(ev, stopJump);
       document.removeEventListener("visibilitychange", sched);
       window.removeEventListener(THEME_EVENT, onTheme);
-      html.classList.remove("motion", "lit");
+      html.classList.remove("motion", "lit", "soft");
       api.current?.dispose();
       api.current = null;
     };
@@ -316,6 +341,12 @@ export default function Site() {
   function pick(id: string | null) {
     selY.current = window.scrollY;
     if (id) setMotion(false);
+    const clip = edits.find((e) => id === `e:${e.id}`);
+    if (clip) {
+      // the panel and the timeline agree with the sheet
+      setEditP(clip.start + 0.01);
+      setPlaying(false);
+    }
     setSel(id);
   }
   const closeSheet = useCallback(() => setSel(null), []);
@@ -367,9 +398,10 @@ export default function Site() {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [playing, stop]);
-  const onEditActive = useCallback((id: string | null) => {
+  // clips can be moved, so the timeline reports where the playhead is inside one
+  const onEditActive = useCallback((id: string | null, at: number) => {
     setEditActive(id);
-    api.current?.setActive("works", id);
+    api.current?.setActive("works", id, at);
   }, []);
 
   const scrubStory = useCallback(
@@ -389,6 +421,12 @@ export default function Site() {
         className={`scene s-${id} t-${tone}`}
         ref={(el) => void (secs.current[i] = el)}
         style={{ ["--screens" as string]: STOPS[i].vh }}
+        onFocus={(e) => {
+          // Tab can land in a panel that is still sliding; settle it first
+          if (e.target === e.currentTarget || !e.target.matches(":focus-visible")) return;
+          const top = geo.current.tops[i];
+          if (window.scrollY < top - 4) scrollToY(Math.min(top, geo.current.max));
+        }}
       >
         {back && <div className="pin back">{back}</div>}
         <div className="pin front">{children}</div>
@@ -399,13 +437,14 @@ export default function Site() {
   const editLayer = edits.find((e) => e.id === editActive) ?? edits[0];
 
   return (
-    <div className="site" ref={root}>
+    <div className={`site${sel ? " picked" : ""}`} ref={root}>
       <a className="skip" href="#work">
         Skip to work
       </a>
       <div className="sky" aria-hidden="true" />
       <div className="stage" ref={stage} aria-hidden="true">
-        <div className={`veil${stop === 0 ? "" : " on"}`} />
+        <div className="still-scene" />
+        <div className={`veil${stop === 0 ? "" : " on"}${STOPS[stop]?.id === "code" ? " wide" : ""}`} />
         <div className="tip" ref={tip} />
       </div>
 
@@ -414,7 +453,7 @@ export default function Site() {
           <Logo />
         </a>
         <a href={site.resume}>Resume</a>
-        <ThemeToggle />
+        <ThemeToggle id="top" />
       </header>
 
       <main>
@@ -479,7 +518,7 @@ export default function Site() {
                 <li key={p.slug}>
                   <button type="button" aria-pressed={sel === `p:${p.slug}`} onClick={() => pick(`p:${p.slug}`)} onPointerEnter={(e) => e.pointerType === "mouse" && peek(p.slug)}>
                     <b>{p.name}</b>
-                    <span>{p.line}</span>
+                    <span>{p.short}</span>
                   </button>
                 </li>
               ))}
@@ -560,6 +599,7 @@ export default function Site() {
             </div>
             <Timeline
               title="wyna_story.aep"
+              locked
               layers={storyLayers}
               p={yp(yearAt)}
               timecode={year === 2027 ? "Now" : String(year)}

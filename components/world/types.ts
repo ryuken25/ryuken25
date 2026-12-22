@@ -7,7 +7,7 @@ export interface WorldPart {
   spin: Group; // what a horizontal drag turns
   autoSpin?: boolean;
   update(t: number, dt: number, night: number, near: boolean): void;
-  setActive?(key: string | null): void;
+  setActive?(key: string | null, at?: number): void; // at: 0..1 inside the clip
 }
 
 export interface Pose {

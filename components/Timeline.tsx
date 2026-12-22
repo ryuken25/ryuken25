@@ -22,12 +22,14 @@ interface Props {
   ticks: { at: number; label: string }[];
   onScrub(p: number): void;
   onLayer?(l: TLayer): void;
-  onActive?(id: string | null): void;
+  onActive?(id: string | null, at: number): void;
   playing?: boolean;
   onPlay?(): void;
+  /** clips stay where they are; only the playhead moves */
+  locked?: boolean;
 }
 
-export default function Timeline({ title, layers, p, timecode, ticks, onScrub, onLayer, onActive, playing, onPlay }: Props) {
+export default function Timeline({ title, layers, p, timecode, ticks, onScrub, onLayer, onActive, playing, onPlay, locked }: Props) {
   const [offs, setOffs] = useState<Record<string, number>>({});
   const drag = useRef<{ id: string; x: number; orig: number; w: number; moved: boolean } | null>(null);
   const scrubbing = useRef(false);
@@ -36,12 +38,14 @@ export default function Timeline({ title, layers, p, timecode, ticks, onScrub, o
     () => layers.map((l) => ({ ...l, start: l.start + (offs[l.id] ?? 0), end: l.end + (offs[l.id] ?? 0) })),
     [layers, offs]
   );
-  const active = placed.find((l) => p >= l.start && p < l.end)?.id ?? null;
+  const hit = placed.find((l) => p >= l.start && p < l.end);
+  const active = hit?.id ?? null;
+  const at01 = hit ? (p - hit.start) / (hit.end - hit.start) : 0;
   const moved = Object.values(offs).some((v) => Math.abs(v) > 0.001);
 
   useEffect(() => {
-    onActive?.(active);
-  }, [active, onActive]);
+    onActive?.(active, at01);
+  }, [active, at01, onActive]);
 
   function at(e: React.PointerEvent, el: HTMLElement) {
     const r = el.getBoundingClientRect();
@@ -62,7 +66,7 @@ export default function Timeline({ title, layers, p, timecode, ticks, onScrub, o
   }
 
   function clipDown(e: React.PointerEvent<HTMLSpanElement>, l: TLayer) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || locked) return; // a locked clip is just track, so the scrub handler takes it
     e.stopPropagation();
     const track = e.currentTarget.parentElement!;
     drag.current = { id: l.id, x: e.clientX, orig: offs[l.id] ?? 0, w: track.getBoundingClientRect().width, moved: false };
@@ -72,7 +76,7 @@ export default function Timeline({ title, layers, p, timecode, ticks, onScrub, o
     const d = drag.current;
     if (!d || d.id !== l.id) return;
     const dx = e.clientX - d.x;
-    if (Math.abs(dx) > 3) d.moved = true;
+    if (Math.abs(dx) > 3 && !locked) d.moved = true;
     if (!d.moved) return;
     const off = Math.min(1 - l.end, Math.max(-l.start, d.orig + dx / d.w));
     setOffs((o) => ({ ...o, [l.id]: off }));
@@ -97,10 +101,10 @@ export default function Timeline({ title, layers, p, timecode, ticks, onScrub, o
   }
 
   return (
-    <div className="tl">
+    <div className={`tl${locked ? " locked" : ""}`}>
       <div className="tl-bar">
         <span className="tl-title">{title}</span>
-        <span className="tl-hint">Drag the playhead, or move a clip</span>
+        <span className="tl-hint">{locked ? "Drag to move through the years" : "Drag the playhead, or move a clip"}</span>
         {moved && (
           <button type="button" className="tl-reset" onClick={() => setOffs({})}>
             Reset clips
@@ -170,7 +174,7 @@ export default function Timeline({ title, layers, p, timecode, ticks, onScrub, o
                   onPointerMove={(e) => clipMove(e, l)}
                   onPointerUp={() => clipUp(l)}
                   onPointerCancel={() => (drag.current = null)}
-                  title="Drag to move this clip"
+                  title={locked ? undefined : "Drag to move this clip"}
                 >
                   {l.keys.map((k) => (
                     <i key={k} className="ae-key" style={{ left: `${k * 100}%` }} />

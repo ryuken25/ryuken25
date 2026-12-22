@@ -54,6 +54,7 @@ export interface Project {
   name: string;
   status: Status;
   line: string;
+  short?: string; // a few words for the gallery list
   notes: string[];
   built?: string[];
   role: string;
@@ -184,6 +185,7 @@ export const projects: Project[] = [
   },
   {
     slug: "farm",
+    short: "Planting simulator",
     name: "Wyna Farm",
     shot: "/work/pertanian.webp",
     status: "live",
@@ -198,6 +200,7 @@ export const projects: Project[] = [
   },
   {
     slug: "questpay",
+    short: "Web3 checkout",
     shot: "/work/questpay.webp",
     name: "QuestPay",
     status: "live",
@@ -212,6 +215,7 @@ export const projects: Project[] = [
   },
   {
     slug: "notes",
+    short: "Notes on Postgres",
     name: "Kenshi Notes",
     status: "live",
     line: "Obsidian-style notes app on a real Postgres backend.",
@@ -225,6 +229,7 @@ export const projects: Project[] = [
   },
   {
     slug: "ganga",
+    short: "Seasonal look",
     shot: "/work/ganga.webp",
     name: "Ganga Schedule Universal",
     status: "live",
@@ -239,6 +244,7 @@ export const projects: Project[] = [
   },
   {
     slug: "downloader",
+    short: "Queued downloads",
     shot: "/work/downloader.webp",
     name: "Kenshi Downloader",
     status: "live",
@@ -253,6 +259,7 @@ export const projects: Project[] = [
   },
   {
     slug: "zano",
+    short: "Photo to clean text",
     shot: "/work/zano.webp",
     name: "Zano OCR",
     status: "live",
@@ -267,9 +274,10 @@ export const projects: Project[] = [
   },
   {
     slug: "bots",
+    short: "50+ for clients",
     name: "Automation bots",
     status: "private",
-    line: "50+ bots for clients: scraping, Telegram and web flows, bulk jobs, multi-account work.",
+    line: "50+ bots for clients. Scraping, Telegram, web flows and bulk jobs.",
     notes: [
       "Most of this is private client work, so there's nothing public to link. I'm happy to walk through how they work in an interview.",
       "Typical jobs: browser automation and scraping with Playwright, Telegram and web task flows, scheduled and bulk-processing runs.",
@@ -279,6 +287,7 @@ export const projects: Project[] = [
   },
   {
     slug: "chord",
+    short: "Song to chord chart",
     name: "Kenshi Chord",
     status: "building",
     line: "Turn a song into a chord chart a musician can play from.",
@@ -291,6 +300,7 @@ export const projects: Project[] = [
   },
   {
     slug: "verse",
+    short: "3D landing page",
     shot: "/work/verse.webp",
     name: "VERSE",
     status: "side",
@@ -305,11 +315,12 @@ export const projects: Project[] = [
   },
   {
     slug: "shipos",
+    short: "My deploy dashboard",
     name: "ShipOS",
     status: "side",
     line: "My own dashboard for keeping deploys and client work in one place.",
     notes: [
-      "Small details kept getting lost between chats, terminals and separate dashboards, so I started building one screen for all of it.",
+      "I kept losing track of what was deployed where, between chats, terminals and separate dashboards. This puts it on one screen.",
     ],
     role: "Product structure and interface.",
     stack: ["Next.js", "Postgres"],
@@ -317,6 +328,7 @@ export const projects: Project[] = [
   },
   {
     slug: "auth",
+    short: "Login, OTP, OAuth",
     name: "starter-auth-api",
     status: "side",
     line: "The auth API I start new projects from: sessions, OTP, OAuth, role guards.",
@@ -368,7 +380,7 @@ export const experience: Job[] = [
 
 export const about = [
   "I studied Information Systems at ITB STIKOM Bali. Client work started in 2023, before I graduated, and it has been the main thing ever since.",
-  "LLM tools are part of my daily stack and they make me faster. I still design the system, read every diff, and run the deploys myself.",
+  "I work with AI coding agents. I write the spec and let the agent build, then I test it, fix it and deploy it myself.",
   "Most of what I ship is client work that has to keep running after launch, so I don't disappear after the handover.",
 ];
 
@@ -414,23 +426,13 @@ export interface EditLayerData {
   end: number;
   keys: number[];
   look: "clip" | "sketch" | "clay" | "film";
+  // a five second cut of real episodes; keys sit on its cuts
+  video?: string;
+  poster?: string;
 }
 
 // Video work, shown as layers in an After Effects style timeline.
 export const edits: EditLayerData[] = [
-  {
-    id: "nyelip",
-    name: "Moment Nyelip",
-    handle: "@momentnyelip",
-    href: "https://www.tiktok.com/@momentnyelip",
-    kind: "Clips",
-    text: "My clipping channel. I find the small moments buried in long videos and cut them into short ones that stand on their own. Still early, posting to get consistent.",
-    color: "#e5484d",
-    start: 0,
-    end: 0.25,
-    keys: [0.1, 0.45, 0.8],
-    look: "clip",
-  },
   {
     id: "sketsa",
     name: "Sketsa Logika",
@@ -439,10 +441,12 @@ export const edits: EditLayerData[] = [
     kind: "2D and 3D animation",
     text: "Short animated stories that mix 2D drawing with 3D, starring a character called Logi. Ben, my cat, is credited as research partner.",
     color: "#e2b93b",
-    start: 0.25,
-    end: 0.5,
-    keys: [0.05, 0.3, 0.62, 0.9],
+    start: 0,
+    end: 0.25,
+    keys: [0.2, 0.4, 0.6, 0.8],
     look: "sketch",
+    video: "/edits/sketsa.mp4",
+    poster: "/edits/sketsa.webp",
   },
   {
     id: "sengaja",
@@ -452,10 +456,12 @@ export const edits: EditLayerData[] = [
     kind: "3D clay animation",
     text: "Clay-style 3D animation I make with my partner. Every episode picks an everyday object and explains why it's made the way it is.",
     color: "#4cc2c4",
-    start: 0.5,
-    end: 0.75,
-    keys: [0.15, 0.5, 0.85],
+    start: 0.25,
+    end: 0.5,
+    keys: [0.2, 0.4, 0.6, 0.8],
     look: "clay",
+    video: "/edits/sengaja.mp4",
+    poster: "/edits/sengaja.webp",
   },
   {
     id: "mellogang-vfx",
@@ -465,9 +471,22 @@ export const edits: EditLayerData[] = [
     kind: "VFX edits",
     text: "Some of the VFX work inside the studio's wedding, event and brand films around Bali. The site and the ordering system are mine as well.",
     color: "#9a7cf0",
-    start: 0.75,
-    end: 1,
+    start: 0.5,
+    end: 0.75,
     keys: [0.2, 0.55, 0.75],
     look: "film",
+  },
+  {
+    id: "nyelip",
+    name: "Moment Nyelip",
+    handle: "@momentnyelip",
+    href: "https://www.tiktok.com/@momentnyelip",
+    kind: "Clips",
+    text: "My clipping channel. I find the small moments buried in long videos and cut them into short ones that stand on their own.",
+    color: "#e5484d",
+    start: 0.75,
+    end: 1,
+    keys: [0.1, 0.45, 0.8],
+    look: "clip",
   },
 ];

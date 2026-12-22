@@ -37,7 +37,10 @@ export default function Sheet({ card, onClose, onJump }: { card: Card | null; on
           <button type="button" className="x" onClick={onClose} aria-label="Close">
             <span aria-hidden="true">×</span>
           </button>
-          {c.img && (
+          {c.video && (
+            <video key={c.video} src={c.video} poster={c.img} muted playsInline loop controls autoPlay={!matchMedia("(prefers-reduced-motion: reduce)").matches} aria-label={`Five seconds from ${c.name}`} />
+          )}
+          {c.img && !c.video && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={c.img} alt={`Screenshot of ${c.name}`} width={1280} height={800} />
           )}
