@@ -191,15 +191,20 @@ export class Anchors {
     const half = room.H * HALF;
     const lo = Math.max(a.x0 + foot, half + 6);
     const hi = Math.min(a.x1 - foot, room.vw - half - 6);
-    for (let x = lo; x <= hi; x += 6) {
-      const g = this.ground(a, x, room.H);
-      const y1 = a.y + g - 3;
-      const y0 = a.y + g - room.H * 1.04;
-      // where the screen sticks, his head has to fit above the surface
-      if (f.sticky && y0 < 0) continue;
-      const hit = f.boxes.some((b) => b.el !== el && !b.el!.contains(el) && !(kind === "lead" && el.contains(b.el!)) && b.y1 > (kind === "line" && b.soft ? y1 - room.H * 0.4 : y0) && b.y0 < y1 && b.x1 > x - half && b.x0 < x + half);
-      if (!hit) a.slots.push({ x, rough: a.ink ? this.rough(a, x, foot) : 0 });
-    }
+    // on phones, where nothing better is left, he may stand closer under the picture
+    const stand = (gap: number) => {
+      for (let x = lo; x <= hi; x += 6) {
+        const g = this.ground(a, x, room.H);
+        const y1 = a.y + g - 3;
+        const y0 = a.y + g - room.H * 1.04;
+        // where the screen sticks, his head has to fit above the surface
+        if (f.sticky && y0 < 0) continue;
+        const hit = f.boxes.some((b) => b.el !== el && !b.el!.contains(el) && !(kind === "lead" && el.contains(b.el!)) && b.y1 > (kind === "line" && b.soft ? y1 - room.H * gap : y0) && b.y0 < y1 && b.x1 > x - half && b.x0 < x + half);
+        if (!hit) a.slots.push({ x, rough: a.ink ? this.rough(a, x, foot) : 0 });
+      }
+    };
+    stand(0.4);
+    if (kind === "line" && room.H < 100 && !a.slots.length) stand(0.2);
     return a;
   }
 

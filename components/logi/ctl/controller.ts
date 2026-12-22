@@ -642,6 +642,8 @@ export class Controller {
     if (hurry && v.dir > 0 && v.run > 0.5) this.start(this.panic(), FORCED);
     else if (this.overlay.low || this.x > this.room.right - this.H * 0.3) this.start(this.poofOut(), FORCED);
     else if (this.cur.frame && this.anchors.gone(this.cur.frame, window.scrollY, this.room.vh)) this.start(this.leap(), MOVE);
+    // the page came to rest with no good place left for him: he steps out instead of standing in the way
+    else if (v.still > 0.5 && this.prio < REACT) this.start(this.poofOut(), FORCED);
   }
   private speakLater: LineId | null = null;
 
