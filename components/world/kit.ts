@@ -34,7 +34,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
-import type { Material, Object3D } from "three";
+import type { Material, Object3D, PerspectiveCamera } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -51,7 +51,6 @@ export const C = {
   roof: 0xc4553a,
   cream: 0xf1e6d2,
   white: 0xf7f3ea,
-  clay: 0xe99f8f,
   clayYellow: 0xf0c96a,
   cat: 0x9e978b,
   catDark: 0x6b655b,
@@ -80,9 +79,23 @@ export interface Spot {
   hover: number;
   baseY: number;
   labelAt: Vector3; // local offset for the hover label
+  onPick?(): void;
+  onHover?(on: boolean): void;
+}
+
+/** What the engine tells the worlds about the picture, in viewport px. */
+export interface View {
+  camera: PerspectiveCamera;
+  width: number;
+  height: number;
+  pointer: { x: number; y: number; on: boolean };
 }
 
 export class Kit {
+  // set by the engine
+  view: View | null = null;
+  wake: (ms?: number) => void = () => {};
+  prepare: (o: Object3D) => Promise<unknown> = () => Promise.resolve();
   rand: () => number;
   ramp: DataTexture;
   private mats = new Map<number, MeshToonMaterial>();
