@@ -13,11 +13,11 @@ function Band({ p, first }: { p: Project; first: boolean }) {
   return (
     <article className={`band ${b.layout}${b.dark ? " on-dark" : ""}`} id={`work-${p.slug}`} tabIndex={-1} style={{ ["--c" as string]: b.color, ["--night" as string]: b.night }}>
       <div className="band-in">
-        <h3 className="band-name" data-r="line">
+        <h3 className="band-name" data-r="line" data-logi-ground="text" data-logi-side="0.05">
           <span>{p.name}</span>
         </h3>
         <div className="band-text">
-          <p className="band-line">{p.line}</p>
+          <p className="band-line" data-logi-ground="line" data-logi-side="0.95">{p.line}</p>
           {p.notes.map((n) => (
             <p key={n}>{n}</p>
           ))}
@@ -45,7 +45,7 @@ function Band({ p, first }: { p: Project; first: boolean }) {
         </div>
         <div className="shots" data-n={b.shots.length}>
           {b.shots.map((s, i) => (
-            <figure key={s.src} className={s.h > s.w ? "tall" : "land"} data-r="wipe" style={{ ["--d" as string]: `${i * 110}ms` }}>
+            <figure key={s.src} className={s.h > s.w ? "tall" : "land"} data-r="wipe" data-logi-ground="shot" data-logi-edge="" data-logi-target={i ? undefined : "content"} style={{ ["--d" as string]: `${i * 110}ms` }}>
               <div className="shot" style={{ aspectRatio: `${s.w} / ${s.h}` }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={s.src} alt={s.alt} width={s.w} height={s.h} loading={first ? "eager" : "lazy"} fetchPriority="low" decoding="async" />

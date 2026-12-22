@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { cast } from "@/lib/cast";
 
 export const THEME_EVENT = "wyna-theme";
 
@@ -41,6 +42,7 @@ export default function ThemeToggle({ id }: { id: string }) {
     } catch {}
     setDark(next === "dark");
     window.dispatchEvent(new Event(THEME_EVENT));
+    cast.emit("theme", next === "dark");
   }
 
   return (
