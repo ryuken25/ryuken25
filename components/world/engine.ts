@@ -361,6 +361,9 @@ async function start(host: HTMLElement, tip: HTMLElement, opts: Opts, undo: (() 
   let orbit = 0;
   let orbitVel = 0;
   let dragging = false;
+  // the stop at which the visitor turned the island by hand, -1 = not turned
+  let freeAt = -1;
+  const stopNow = () => ((Math.floor(posCur) % STOPS.length) + STOPS.length) % STOPS.length;
   const mouse = new Vector2();
   const parallax = new Vector2();
 
@@ -432,12 +435,14 @@ async function start(host: HTMLElement, tip: HTMLElement, opts: Opts, undo: (() 
       if (down.moved && mx > my) {
         dragging = true;
         const w = currentWorld();
-        if (currentStop() !== "island") {
+        if (w !== 0) {
           orbit = Math.max(-ORBIT_MAX, Math.min(ORBIT_MAX, orbit - dx * 0.005));
           orbitVel = -dx * 0.005;
         } else {
+          // the home island turns all the way round and stays where you leave it
           parts[w].spin.rotation.y += dx * 0.006;
           spinVel[w] = dx * 0.006;
+          freeAt = stopNow();
         }
         tip.classList.remove("on");
       }
@@ -652,8 +657,12 @@ async function start(host: HTMLElement, tip: HTMLElement, opts: Opts, undo: (() 
       if (i === cw && !dragging) {
         const stopIdx = ((Math.floor(posCur) % N) + N) % N;
         const target = STOPS[stopIdx].world === i ? SPIN_FOR[stopIdx] : undefined;
+        if (freeAt !== -1 && freeAt !== stopIdx) freeAt = -1;
         if (focused) {
           spinVel[i] = 0;
+        } else if (freeAt === stopIdx && i === 0) {
+          p.spin.rotation.y += spinVel[i];
+          spinVel[i] *= 0.93;
         } else if (target !== undefined) {
           p.spin.rotation.y += (shortest(p.spin.rotation.y, target) - p.spin.rotation.y) * Math.min(1, dt * 2.5);
         } else if (p.autoSpin) {
