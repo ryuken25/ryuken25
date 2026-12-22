@@ -12,7 +12,7 @@ import { EXTREME, NORMAL, SLOW, Velocity } from "./velocity";
 
 export type State =
   | "IDLE" | "INTRO" | "WALK" | "RUN" | "ANTICIPATE" | "JUMP" | "FALL" | "PANIC" | "LAND" | "RECOVER"
-  | "CLIMB" | "EXPLAIN" | "INTERACT" | "REST" | "FAST_TRAVEL" | "HIDDEN";
+  | "CLIMB" | "HELD" | "EXPLAIN" | "INTERACT" | "REST" | "FAST_TRAVEL" | "HIDDEN";
 
 /** A piece of behaviour: advances by dt each frame, can be dropped at any frame. */
 type Act = Generator<void, void, number>;
@@ -190,6 +190,7 @@ export class Controller {
     );
     if (prefs.get().sound) this.soundOnGesture();
 
+    this.grab();
     this.fit();
     this.anchors.measure(this.room);
     const ro = new ResizeObserver((es) => {
@@ -349,6 +350,117 @@ export class Controller {
     this.kick();
   }
 
+  // ---------- picked up with the pointer ----------
+  private hold: { x: number; y: number; vx: number; vy: number; t: number } | null = null;
+  private dragged = false;
+  private grab() {
+    const h = this.hit;
+    let from: { x: number; y: number; id: number } | null = null;
+    h.onpointerdown = (e) => {
+      if (e.button || this.reduced) return;
+      from = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      this.dragged = false;
+      h.setPointerCapture(e.pointerId);
+    };
+    h.onpointermove = (e) => {
+      if (!from || e.pointerId !== from.id) return;
+      const now = performance.now();
+      if (!this.hold) {
+        if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < 7) return;
+        this.dragged = true;
+        this.hold = { x: e.clientX, y: e.clientY, vx: 0, vy: 0, t: now };
+        h.classList.add("held");
+        this.start(this.held(), FORCED);
+      }
+      const o = this.hold;
+      const dt = Math.max(0.008, (now - o.t) / 1000);
+      o.vx += ((e.clientX - o.x) / dt - o.vx) * 0.4;
+      o.vy += ((e.clientY - o.y) / dt - o.vy) * 0.4;
+      o.x = e.clientX;
+      o.y = e.clientY;
+      o.t = now;
+      this.lastInput = now;
+      this.kick();
+    };
+    const up = (e: PointerEvent) => {
+      if (!from || e.pointerId !== from.id) return;
+      from = null;
+      h.classList.remove("held");
+      if (this.hold && performance.now() - this.hold.t > 90) this.hold.vx = this.hold.vy = 0; // held still, then let go
+      this.letGo = true;
+      this.kick();
+    };
+    h.onpointerup = up;
+    h.onpointercancel = up;
+  }
+  private letGo = false;
+  /** He dangles from the pointer by his hands, then drops to the nearest place to stand. */
+  private *held(): Act {
+    this.set("HELD");
+    this.hush();
+    this.grounded = false;
+    this.cur = null;
+    this.letGo = false;
+    const H = this.H;
+    const { vw, vh } = this.room;
+    this.clip(this.actor.has("hang") ? "hang" : "panic", undefined, true);
+    this.sfx("voxEh");
+    if (!this.wait("held", 6)) this.speak((["held1", "held2", "held3"] as const)[this.taps.i++ % 3]);
+    let t = 0;
+    while (!this.letGo && this.hold) {
+      const dt = yield;
+      t += dt;
+      const o = this.hold;
+      const k = 1 - Math.exp(-dt / 0.05);
+      const tx = clamp(o.x, H * 0.3, vw - H * 0.3);
+      const ty = clamp(o.y + H * 0.86, H * 0.9, vh + H * 0.4);
+      this.vx = ((tx - this.x) * k) / dt;
+      this.vy = ((ty - this.y) * k) / dt;
+      this.x += (tx - this.x) * k;
+      this.y += (ty - this.y) * k;
+      if (Math.abs(this.vx) > H * 0.6) this.face = this.vx > 0 ? 1 : -1;
+    }
+    const o = this.hold;
+    this.hold = null;
+    this.letGo = false;
+    // thrown: he keeps the pointer's speed for a moment
+    let vx = clamp(o?.vx ?? 0, -9 * H, 9 * H);
+    let vy = clamp(o?.vy ?? 0, -9 * H, 6 * H);
+    const thrown = Math.hypot(vx, vy) > 3 * H;
+    this.clip("panic");
+    if (thrown) this.sfx(moveSfx.panic);
+    for (let f = 0; f < 0.9; ) {
+      const dt = yield;
+      f += dt;
+      vy += GRAVITY * H * dt;
+      this.x += vx * dt;
+      this.y += vy * dt;
+      if (this.x < H * 0.3 || this.x > vw - H * 0.3) vx = -vx * 0.5;
+      this.x = clamp(this.x, H * 0.3, vw - H * 0.3);
+      this.vx = vx;
+      this.vy = vy;
+      if (vy > 0 && f > (thrown ? 0.18 : 0.04)) break;
+    }
+    const g = this.choose();
+    if (g) {
+      const fall = this.screenY(g.a, g.s.x) - this.y;
+      this.vy = Math.max(vy, 2 * H);
+      yield* this.flight(g, { drop: fall > H * 0.2, clip: "panic", quiet: !thrown });
+      if (t > 4 || thrown) {
+        if (this.actor.has("dizzy") && t > 4) yield* this.done("dizzy", undefined, 2.2);
+        else yield* this.after(true);
+      }
+      return;
+    }
+    let v = Math.max(vy, 2 * H);
+    while (this.y < this.room.floor + H * 1.2) {
+      const dt = yield;
+      v += GRAVITY * H * dt;
+      this.y += v * dt;
+    }
+    this.vanish();
+  }
+
   private tap = () => {
     if (!this.grounded || this.prio >= MOVE) return;
     const now = performance.now();
@@ -381,7 +493,7 @@ export class Controller {
   private calm(on: boolean) {
     this.reduced = on;
     this.actor.setReduced(on);
-    this.hit.onclick = this.tap;
+    this.hit.onclick = () => (this.dragged ? (this.dragged = false) : this.tap());
     if (this.act) this.vanish();
     this.kick();
   }
@@ -606,7 +718,7 @@ export class Controller {
     if (this.reduced) return this.decideCalm();
     if (this.play.on && this.prio === FORCED) return;
 
-    if (pace === "extreme" && v.run > 0.9 && this.visible && this.state !== "PANIC" && (this.prio < FORCED || !this.grounded)) {
+    if (pace === "extreme" && v.run > 0.9 && this.visible && this.state !== "PANIC" && !this.hold && (this.prio < FORCED || !this.grounded)) {
       this.start(this.panic(), FORCED);
       return;
     }
@@ -1291,7 +1403,7 @@ export class Controller {
     this.vel.update(window.scrollY, vh, real);
     this.quiet = this.vel.speed < SLOW * 1.6 ? this.quiet + dt : 0;
     this.rush *= Math.exp(-dt / 25);
-    if (this.vel.jumped && this.shown && !this.travel && !(this.play.on && this.prio === FORCED)) {
+    if (this.vel.jumped && this.shown && !this.travel && !this.hold && !(this.play.on && this.prio === FORCED)) {
       // a hash link or a restored position: he was never on the way
       this.hush();
       this.vanish();
