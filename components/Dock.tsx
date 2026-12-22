@@ -6,6 +6,7 @@
 import { forwardRef, useImperativeHandle, useRef } from "react";
 import { CurveGlyph } from "./CurveEditor";
 import ThemeToggle from "./ThemeToggle";
+import LogiMenu from "./logi/ctl/LogiMenu";
 
 export interface DockKey {
   id: string;
@@ -91,6 +92,7 @@ export default forwardRef<DockHandle, Props>(function Dock({ keys, active, marks
         <CurveGlyph />
         <span aria-hidden="true">Motion</span>
       </button>
+      <LogiMenu />
       <ThemeToggle id="dock" />
     </div>
   );

@@ -5,6 +5,7 @@ import { contact, edits, intro, introLink, now, projects, site } from "@/data/co
 import { cardFor, labelFor, tiktoks, worldSpots, yearCards } from "@/data/world";
 import { curveEase, loadCurve } from "@/lib/curve";
 import { SOFTWARE_GL } from "@/lib/gl";
+import { cast } from "@/lib/cast";
 import { CUT_AFTER, STOPS, YEARS, YEAR_MAX, YEAR_MIN, activeYearOf, storyFrac, storyYear, type StopId } from "./world/path";
 import type { JourneyApi } from "./world/engine";
 import Bands, { bands } from "./Bands";
@@ -15,6 +16,7 @@ import LocalTime from "./LocalTime";
 import Logo from "./Logo";
 import Sheet from "./Sheet";
 import ThemeToggle, { THEME_EVENT } from "./ThemeToggle";
+import { prefs } from "./logi/ctl/prefs";
 import Timeline, { type TLayer } from "./Timeline";
 import { ArrowIcon } from "./BrandIcons";
 
@@ -101,6 +103,7 @@ export default function Site() {
   const [editActive, setEditActive] = useState<string | null>(edits[0].id);
   const [loop, setLoop] = useState(false); // past contact the island comes around again
   const [marks, setMarks] = useState<number[]>([]);
+  const [Guide, setGuide] = useState<React.ComponentType<{ motion: boolean }> | null>(null); // Logi, loaded last
 
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -166,6 +169,7 @@ export default function Site() {
       api.current?.lap();
       window.scrollTo({ top: y, behavior: "instant" });
       history.replaceState(null, "", location.pathname + location.search);
+      cast.emit("lap");
     }
 
     // where the camera is on its route
@@ -237,6 +241,7 @@ export default function Site() {
       // from the last stop the island is one flight ahead, not a whole page back
       const { loop: lap, keys } = geo.current;
       const ahead = id === "island" && lap > 0 && window.scrollY > keys[keys.length - 1] - window.innerHeight / 2;
+      cast.emit("nav", id);
       scrollToY(ahead ? lap : id === "island" ? 0 : Math.min(geo.current.max, el.getBoundingClientRect().top + window.scrollY));
       history.replaceState(null, "", id === "island" ? location.pathname + location.search : `#${id}`);
       el.focus({ preventScroll: true });
@@ -375,6 +380,38 @@ export default function Site() {
     };
   }, [labels, measure, onScroll, railOf, stopJump]);
 
+  // Logi and the speech bubbles come after everything else: page ready, screen lifted, browser idle
+  useEffect(() => {
+    let dead = false;
+    let idle = 0;
+    let timer = 0;
+    const html = document.documentElement;
+    const load = () => {
+      off();
+      import("./logi/Logi").then(
+        (m) => !dead && setGuide(() => m.default),
+        () => {} // no guide, the page does not need one
+      );
+    };
+    const wait = () => {
+      if (!html.classList.contains("ready") || document.readyState !== "complete") return void (timer = window.setTimeout(wait, 250));
+      timer = window.setTimeout(() => {
+        // hidden still loads (Tirta's bubbles live there too); only a data saver waits to be asked
+        if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData && !prefs.get().show) return;
+        if ("requestIdleCallback" in window) idle = window.requestIdleCallback(load, { timeout: 3000 });
+        else load();
+      }, 750);
+    };
+    const off = prefs.on((p) => p.show && html.classList.contains("ready") && load());
+    wait();
+    return () => {
+      dead = true;
+      off();
+      clearTimeout(timer);
+      if ("cancelIdleCallback" in window) window.cancelIdleCallback(idle);
+    };
+  }, []);
+
   // End means the end of the content, not one lap further
   useEffect(() => {
     if (!loop) return;
@@ -402,6 +439,11 @@ export default function Site() {
     if (id?.startsWith("e:")) showClip(id.slice(2)); // panel, timeline and sheet agree
     setSel(id);
   }
+  useEffect(() => {
+    if (!sel) return;
+    cast.emit("sheet:open", sel);
+    return () => cast.emit("sheet:close");
+  }, [sel]);
   const closeSheet = useCallback(() => setSel(null), []);
   useEffect(() => {
     // the open sheet covers the right side, so the object lands left of it;
@@ -496,7 +538,7 @@ export default function Site() {
     </>
   );
   const lead = (
-    <div className="lead">
+    <div className="lead" data-logi-ground="lead" data-logi-side="0.4">
       <p>
         {intro}
         <button type="button" className="textbtn" onClick={() => setMotion(true)}>
@@ -550,7 +592,7 @@ export default function Site() {
           "island",
           "sky",
           lead,
-          <h1 className="name" aria-label={site.name} key={take}>
+          <h1 className="name" data-logi-target="content" aria-label={site.name} key={take}>
             {name}
           </h1>
         )}
@@ -558,8 +600,8 @@ export default function Site() {
         {scene(
           "now",
           "sky",
-          <div className="panel">
-            <h2 data-r="line">
+          <div className="panel" data-logi-ground="panel" data-logi-side="0.8">
+            <h2 data-r="line" data-logi-ground="text" data-logi-side="0.7">
               <span>{now.heading}</span>
             </h2>
             <p>{now.text}</p>
@@ -574,11 +616,11 @@ export default function Site() {
         {scene(
           "code",
           "sky",
-          <div className="panel shelf">
-            <h2 data-r="line">
+          <div className="panel shelf" data-logi-ground="panel" data-logi-side="0.8">
+            <h2 data-r="line" data-logi-ground="text" data-logi-side="0.9">
               <span>More things I built</span>
             </h2>
-            <ul onPointerLeave={() => peek(null)}>
+            <ul data-logi-ground="box" data-logi-side="1" onPointerLeave={() => peek(null)}>
               {shelf.map((p) => (
                 <li key={p.slug}>
                   <button type="button" aria-pressed={sel === `p:${p.slug}`} onClick={() => pick(`p:${p.slug}`)} onPointerEnter={(e) => e.pointerType === "mouse" && peek(p.slug)}>
@@ -595,7 +637,7 @@ export default function Site() {
           "edits",
           "night",
           <>
-            <div className="panel">
+            <div className="panel" data-logi-ground="panel" data-logi-side="0.8">
               <h2 data-r="line">
                 <span>Video is the other half</span>
               </h2>
@@ -643,7 +685,7 @@ export default function Site() {
           "experience",
           "night",
           <>
-            <div className="panel years">
+            <div className="panel years" data-logi-ground="panel" data-logi-side="0.8">
               {YEARS.map((y) => {
                 const c = yearCards[String(y)];
                 return (
@@ -691,12 +733,12 @@ export default function Site() {
         {scene(
           "contact",
           "sky",
-          <div className="panel">
-            <h2 className="big" data-r="line">
+          <div className="panel" data-logi-ground="panel" data-logi-side="0.8">
+            <h2 className="big" data-r="line" data-logi-ground="text" data-logi-side="0.5">
               <span>{contact.heading}</span>
             </h2>
             <p>{contact.text}</p>
-            <p className="mail">
+            <p className="mail" data-logi-ground="box" data-logi-side="1" data-logi-target="content">
               <a href={`mailto:${site.email}`}>{site.email}</a>
               <CopyEmail email={site.email} />
             </p>
@@ -712,7 +754,7 @@ export default function Site() {
             <p className="fine">
               {site.fullName}, {site.place}
               <LocalTime timeZone={site.timeZone} />{" "}
-              <button type="button" className="textbtn" onClick={() => goTo("island")}>
+              <button type="button" className="textbtn" data-logi-safe-zone="" onClick={() => goTo("island")}>
                 Fly back to the island
               </button>
             </p>
@@ -736,6 +778,7 @@ export default function Site() {
           if (j.clip) showClip(j.clip);
           goTo(j.href.slice(1));
         }} />
+      {Guide && <Guide motion={motion} />}
       {motion && <CurveEditor onCommit={replay} onClose={closeMotion} />}
       <Dock
         ref={dock}

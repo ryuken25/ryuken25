@@ -4,6 +4,7 @@
 // to move it in time, click a layer name to jump to it.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { cast } from "@/lib/cast";
 
 export interface TLayer {
   id: string;
@@ -33,6 +34,7 @@ export default function Timeline({ title, layers, p, timecode, ticks, onScrub, o
   const [offs, setOffs] = useState<Record<string, number>>({});
   const drag = useRef<{ id: string; x: number; orig: number; w: number; moved: boolean } | null>(null);
   const scrubbing = useRef(false);
+  const last = useRef({ x: 0, t: 0, v: 0 }); // how fast the playhead is dragged, for whoever is riding it
 
   const placed = useMemo(
     () => layers.map((l) => ({ ...l, start: l.start + (offs[l.id] ?? 0), end: l.end + (offs[l.id] ?? 0) })),
@@ -52,16 +54,33 @@ export default function Timeline({ title, layers, p, timecode, ticks, onScrub, o
     return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
   }
 
+  /** tell the cast where the playhead is; the timeline itself does not depend on it */
+  function report(e: React.PointerEvent, el: HTMLElement) {
+    const r = el.getBoundingClientRect();
+    const x = Math.min(r.right, Math.max(r.left, e.clientX));
+    const l = last.current;
+    const dt = Math.max(8, e.timeStamp - l.t);
+    l.v = l.t ? l.v * 0.7 + (Math.abs(x - l.x) / r.width / dt) * 300 : 0; // widths a second
+    l.x = x;
+    l.t = e.timeStamp;
+    cast.emit("clip:scrub", { x, y: r.top, fast: l.v > 1.4 });
+  }
+
   function scrubDown(e: React.PointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return;
     scrubbing.current = true;
     e.currentTarget.setPointerCapture(e.pointerId);
     onScrub(at(e, e.currentTarget));
+    last.current.t = 0;
+    report(e, e.currentTarget);
   }
   function scrubMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (scrubbing.current) onScrub(at(e, e.currentTarget));
+    if (!scrubbing.current) return;
+    onScrub(at(e, e.currentTarget));
+    report(e, e.currentTarget);
   }
   function scrubUp() {
+    if (scrubbing.current) cast.emit("clip:release");
     scrubbing.current = false;
   }
 
@@ -101,7 +120,7 @@ export default function Timeline({ title, layers, p, timecode, ticks, onScrub, o
   }
 
   return (
-    <div className={`tl${locked ? " locked" : ""}`}>
+    <div className={`tl${locked ? " locked" : ""}`} data-logi-ground="tl" data-logi-side="0.35" data-logi-clip={active ?? ""}>
       <div className="tl-bar">
         <span className="tl-title">{title}</span>
         <span className="tl-hint">{locked ? "Drag to move through the years" : "Drag the playhead, or move a clip"}</span>
@@ -148,7 +167,7 @@ export default function Timeline({ title, layers, p, timecode, ticks, onScrub, o
               {t.label}
             </span>
           ))}
-          <i className="tl-head-mark" style={{ left: `${p * 100}%` }} />
+          <i className="tl-head-mark" data-logi-target="playhead" style={{ left: `${p * 100}%` }} />
         </div>
       </div>
       <ol className="tl-layers">
