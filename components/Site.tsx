@@ -316,7 +316,11 @@ export default function Site() {
     // The page is complete without the scene, so three.js waits for a quiet moment.
     let dead = false;
     const boot = () =>
-      Promise.all([import("./world/engine"), document.fonts.ready]).then(async ([m]) => {
+      Promise.all([
+        import("./world/engine"),
+        // labels are drawn with the page's fonts, but a font that never arrives must not hold the scene
+        Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]),
+      ]).then(async ([m]) => {
         if (dead || !stage.current || !tip.current) return;
         try {
           const made = await m.createJourney(stage.current, tip.current, {
@@ -339,6 +343,10 @@ export default function Site() {
         html.classList.add("lit");
         if (location.search.includes("qa")) (window as unknown as { __j: JourneyApi | null }).__j = api.current;
         onScroll();
+      }, () => {
+        // the scene's code did not arrive: the page stands without it
+        html.classList.add("flat");
+        ready();
       });
     let idle = 0;
     const INPUT = ["pointerdown", "pointermove", "wheel", "touchstart", "keydown", "scroll"] as const;

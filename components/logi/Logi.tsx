@@ -4,8 +4,9 @@
 
 import { useEffect, useRef } from "react";
 // The drawing and the sound plug in here.
-import { createActor } from "./ctl/stub";
-const loadAudio = () => import("./ctl/stub").then((m) => m.createAudio());
+import { createActor } from "./actor";
+import { clips } from "./rig";
+const loadAudio = () => import("./audio").then((m) => m.createAudio());
 
 import { Controller } from "./ctl/controller";
 
@@ -18,7 +19,7 @@ export default function Logi({ motion }: { motion: boolean }) {
     if (!layer.current || !page) return;
     if ("FontFace" in window && ![...document.fonts].some((f) => f.family === "Logi Hand"))
       new FontFace("Logi Hand", "url(/logi/hand.woff2) format('woff2')").load().then((f) => document.fonts.add(f), () => {});
-    const c = new Controller(layer.current, page, { actor: createActor(), loadAudio });
+    const c = new Controller(layer.current, page, { actor: createActor(clips), loadAudio });
     ctl.current = c;
     return () => {
       ctl.current = null;
