@@ -29,19 +29,19 @@ Exam prep for the Japanese 介護福祉士 caregiver certification, written for 
 
 React and Vite on Supabase. The reading modes run on a flex ruby layout I wrote by hand instead of the browser's native `<ruby>`. Native ruby lets long readings collide with the characters next to them, and Safari placed them differently from Chrome.
 
-[live](https://kaigo.wyna.dev) · [source](https://github.com/ryuken25/kenshi-kaigo-e-learning) · [case study](https://wyna.dev/#projects)
+[live](https://kaigo.wyna.dev) · [source](https://github.com/ryuken25/kenshi-kaigo-e-learning) · [case study](https://wyna.dev/#work)
 
 ### QuestPay
 
 Checkout desk for creator orders, paid in crypto. Solo build: schema, interface, payment and release flow, deploy. I still run it.
 
-[live](https://kenshi-questpay.vercel.app) · [source](https://github.com/ryuken25/kenshi-questpay) · [case study](https://wyna.dev/#projects)
+[live](https://kenshi-questpay.vercel.app) · [source](https://github.com/ryuken25/kenshi-questpay) · [case study](https://wyna.dev/#work)
 
 ### Mellogang Visuals
 
 Two builds for the same Bali studio. The site live now: a portfolio of film and stills, Indonesian and English copy, light and dark themes, and a booking form that hands off to WhatsApp. Separately, the studio's ordering and production-tracking app: admin, editor and client roles, OTP and Google login, payment checks, scheduling, PDF invoices. CodeIgniter 4 on MySQL, Bootstrap and jQuery views.
 
-[live](https://mellogang.vercel.app) · [source](https://github.com/ryuken25/mellogangvisuals) · [case study](https://wyna.dev/#projects)
+[live](https://mellogang.vercel.app) · [source](https://github.com/ryuken25/mellogangvisuals) · [case study](https://wyna.dev/#work)
 
 ### more work
 
