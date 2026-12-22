@@ -103,10 +103,8 @@ export class Bubble {
     this.left = (say.ms ?? readingTime(say.text)) / 1000;
     this.el.style.visibility = "hidden";
     this.el.classList.add("up");
-    this.w = this.el.offsetWidth;
-    this.h = this.el.offsetHeight;
-    this.svg.setAttribute("viewBox", `${-PAD} ${-PAD} ${this.w + PAD * 2} ${this.h + PAD * 2}`);
-    this.placed = false;
+    this.fold();
+    this.placed = this.folded = false;
     this.up = true;
     this.age = this.lost = 0;
     this.boil = -1;
@@ -125,7 +123,27 @@ export class Bubble {
     return this.up ? this.left : 0;
   }
 
+  private fold(width?: number) {
+    this.el.style.maxWidth = width ? `${width}px` : "";
+    this.w = this.el.offsetWidth;
+    this.h = this.el.offsetHeight;
+    this.svg.setAttribute("viewBox", `${-PAD} ${-PAD} ${this.w + PAD * 2} ${this.h + PAD * 2}`);
+  }
   private place(a: { x: number; y: number }, room: BubbleRoom) {
+    const wide = this.w;
+    if (this.fit(a, room) < 0.9 || wide < 150 || this.folded) return;
+    this.folded = true; // once for each line
+    // something to read is in the way: try a narrower, taller one
+    const { dx, dy } = this;
+    const cost = this.cost;
+    this.fold(Math.max(118, wide * 0.68));
+    if (this.fit(a, room) < cost) return;
+    this.fold();
+    Object.assign(this, { dx, dy, cost });
+  }
+  private folded = false;
+  private cost = 0;
+  private fit(a: { x: number; y: number }, room: BubbleRoom) {
     const { w, h } = this;
     const hd = room.head;
     const tries: [number, number][] = [];
@@ -153,7 +171,7 @@ export class Bubble {
         this.dy = y - a.y;
       }
     }
-    return best;
+    return (this.cost = best);
   }
 
   /** returns true while there is something to draw */

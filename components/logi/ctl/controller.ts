@@ -76,6 +76,7 @@ export class Controller {
   private act: Act | null = null;
   private grounded = false;
   private flying = false; // in the air on purpose, also for a hop between two letters
+  private turned = 0; // seconds in which a change of direction may still be shown
   private lift = 0; // px he hangs below his surface
   private g: number | null = null; // smoothed height of the surface under the element's top
   private vx = 0; // of his own legs or flight, px/s
@@ -277,7 +278,7 @@ export class Controller {
       this.asleep = false;
       if (this.grounded) this.start(this.wake(), REACT);
       this.kick();
-    } else if (this.state === "REST" && this.prio === CALM && this.act) this.start(this.wake(), REACT);
+    } else if (/^(sit|sleep)$/.test(this.actor.clip) && this.prio === CALM && this.act) this.start(this.wake(), REACT);
     if (all) this.kick();
   }
 
@@ -343,7 +344,7 @@ export class Controller {
       this.play.fast = 0;
       const k = this.cur?.kind;
       const here = this.cur?.station === "edits" || this.cur?.station === "experience";
-      if (here && (k === "tl" || k === "panel") && this.grounded && !this.reduced && this.prio < FORCED) this.start(this.ride(), FORCED);
+      if (here && this.actor.has("ride") && (k === "tl" || k === "panel") && this.grounded && !this.reduced && this.prio < FORCED) this.start(this.ride(), FORCED);
     }
     this.kick();
   }
@@ -356,7 +357,7 @@ export class Controller {
     if (this.taps.n > 1 && this.actor.clip === "tapped" && this.actor.busy) return;
     this.bubbles.logi.hide();
     if (this.taps.n === 4) return this.start(this.clipAct("embarrassed"), REACT);
-    if (this.taps.n > 5) return this.start(this.clipAct("dizzy", "please"), REACT);
+    if (this.taps.n > 5) return this.start(this.clipAct("dizzy", "please", 2.6), REACT);
     const l = tour[this.cur!.station]?.tap ?? ["fine"];
     this.start(this.clipAct("tapped", l[this.taps.i++ % l.length]), REACT);
     this.kick();
@@ -508,7 +509,7 @@ export class Controller {
   }
   /** may he stay here */
   private stays(a: Anchor) {
-    if (a.kind === "dock") return this.overlay.cleared;
+    if (a.kind === "dock") return this.overlay.cleared || (this.x < this.room.right - this.H * 0.3 && this.clear(this.x));
     const { vh, floor } = this.room;
     if (a.frame && this.anchors.gone(a.frame, window.scrollY, vh)) return false;
     if (this.overlay.cleared && a.frame?.sticky) return false;
@@ -516,6 +517,29 @@ export class Controller {
     // leaves a moment before the surface does
     const y = this.screenY(a, this.x, clamp(this.vel.v * 0.32, -0.45, 0.45) * vh);
     return y > this.H * 0.75 && y < floor + this.H * 0.3;
+  }
+  /** the top edge of the dock is free ground when no text is there, now or in a moment */
+  private clear(x: number, boxes = this.dockBoxes()) {
+    const half = this.H * 0.32;
+    return !boxes.some((b) => b.x1 > x - half && b.x0 < x + half);
+  }
+  private dockBoxes() {
+    const { vh, floor } = this.room;
+    const top = floor - this.H * 1.08;
+    const sy = window.scrollY;
+    const ahead = clamp(this.vel.v * 0.45, -0.6, 0.6) * vh;
+    const out = this.anchors.boxesOnScreen(sy, vh);
+    if (ahead) out.push(...this.anchors.boxesOnScreen(sy + ahead, vh));
+    return out.filter((b) => b.y1 > top && b.y0 < floor);
+  }
+  /** nothing else to stand on (a camera flight, a wall of text): the dock keeps him in the picture */
+  private onDock(): Goal | null {
+    const boxes = this.dockBoxes();
+    const from = this.visible ? this.x : this.room.vw * 0.72;
+    let best: Slot | null = null;
+    for (const s of this.anchors.dock.slots)
+      if (s.x < this.room.right - this.H * 0.6 && (!best || Math.abs(s.x - from) < Math.abs(best.x - from)) && this.clear(s.x, boxes)) best = s;
+    return best && { a: this.anchors.dock, s: best };
   }
   private fits(a: Anchor, near?: number): Goal | null {
     const { vh, floor } = this.room;
@@ -541,7 +565,7 @@ export class Controller {
     const lead = this.vel.speed > SLOW ? clamp(this.vel.v * 0.55, -0.7, 0.7) : 0;
     return this.anchors.stationAt(window.scrollY + vh * (k + lead));
   }
-  private choose(): Goal | null {
+  private choose(dock = true): Goal | null {
     if (this.overlay.cleared) {
       const pinned = this.anchors.frames.some((f) => f.sticky && Math.abs(this.anchors.frameTop(f, window.scrollY)) < this.room.vh * 0.5);
       if (pinned) {
@@ -560,7 +584,7 @@ export class Controller {
       const c = Math.abs(g.then! / this.room.vh - ideal) + kind[a.kind] + (a.station === st ? 0 : 2);
       if (c < cost) (cost = c), (best = g);
     }
-    return best;
+    return best ?? (dock && !this.overlay.low ? this.onDock() : null);
   }
 
   // ---------- the decision, once a frame ----------
@@ -573,6 +597,7 @@ export class Controller {
     if (this.travel) return this.arriveWhenStill();
 
     const hurry = pace === "fast" || pace === "extreme";
+    this.turned = v.flipped ? 0.6 : Math.max(0, this.turned - this.dt);
     if (hurry && !this.rushing && v.run > 0.8) {
       this.rushing = true;
       this.rush++;
@@ -595,7 +620,8 @@ export class Controller {
     }
 
     const ok = this.stays(this.cur);
-    if (v.flipped && ok && v.speed > SLOW && !this.wait("flip", 1.2)) {
+    if (this.turned > 0 && ok && this.prio < REACT && this.leaves() > 0.5 && !this.wait("flip", 2.5)) {
+      this.turned = 0;
       this.start(this.brake(), REACT);
       return;
     }
@@ -604,9 +630,10 @@ export class Controller {
       // slow enough to let him finish the sentence
       if (v.speed < SLOW && this.bubbles.logi.time > 0) return;
     }
-    const g = this.choose();
-    if (g && g.a !== this.cur && !(ok && g.a.station !== this.focus())) {
-      const up = v.dir < 0;
+    const dock = this.cur.kind === "dock";
+    const g = this.choose(!hurry);
+    if (g && (g.a !== this.cur || (dock && !ok)) && (dock || !(ok && g.a.station !== this.focus()))) {
+      const up = v.dir < 0 && g.a.kind !== "dock";
       if (up && !this.wait("up", 45)) this.speakLater = this.once("up") ? "forgot" : "back";
       this.start(this.go(g, hurry && !up), MOVE);
       return;
@@ -636,7 +663,7 @@ export class Controller {
     t.t += this.dt;
     if (t.calm < 0.1 && t.t < 3.2) return;
     if (t.t < 0.15) return; // the jump has not begun
-    const g = this.choose();
+    const g = this.choose(t.calm > 0.5);
     if (!g && t.t < 3.5) return;
     this.travel = null;
     this.vel.run = 0;
@@ -663,10 +690,10 @@ export class Controller {
     this.actor.play(name, { facing: this.face, power, onDone: () => (over = true) });
     for (let t = 0; !over && t < cap; ) t += yield;
   }
-  private *clipAct(name: string, l?: LineId): Act {
+  private *clipAct(name: string, l?: LineId, cap?: number): Act {
     this.set("INTERACT");
     if (l) this.speak(l);
-    yield* this.done(name);
+    yield* this.done(name, undefined, cap);
     yield* this.reading();
   }
   private *reading(): Act {
@@ -761,6 +788,10 @@ export class Controller {
     this.show(true);
     this.set("FAST_TRAVEL");
     yield* this.flight(g, { clip: "returnArrive", quiet: true });
+    // the clip lands by itself and ends in a wave
+    this.prio = REACT;
+    this.set("RECOVER");
+    for (let t = 0; this.grounded && this.actor.busy && this.actor.clip === "returnArrive" && t < 4; ) t += yield;
   }
   /** his floor is about to fade: down behind the dock, back in at the next stop */
   private *leap(): Act {
@@ -811,26 +842,32 @@ export class Controller {
       if (this.vel.speed < 0.7) {
       const reach = this.H * (quick ? RUN_V * 0.2 : WALK_V * (this.vel.speed > 0.05 ? 0.25 : 0.6));
       const edge = this.anchors.slot(from, this.room, { near: this.x + clamp(dx, -reach, reach) });
-      if (edge && Math.abs(edge.x - this.x) > this.H * 0.25) yield* this.walk(edge.x, quick);
+      if (edge && Math.abs(edge.x - this.x) > this.H * 0.25) yield* this.walk(edge.x, quick, this.vel.speed < 0.05 && Math.abs(edge.x - this.x) < this.H * 0.7);
       }
     }
+    // all the time in the world and a long way to go: a proper run-up
+    if (!late && this.vel.speed < 0.05 && Math.abs(g.s.x - this.x) > this.H * 2.5 && !this.wait("runUp", 25)) {
+      this.face = g.s.x > this.x ? 1 : -1;
+      yield* this.done("runUp", undefined, 2);
+    }
     const again = this.find(this.destId ?? g.a.id);
-    const now = (again && this.fits(again, this.x)) || this.choose();
-    if (!now || now.a === this.cur) return;
+    const now = (again && again.kind !== "dock" && this.fits(again, this.x)) || this.choose();
+    if (!now || (now.a === this.cur && now.a.kind !== "dock")) return;
     yield* this.flight(now, { prep: !late });
   }
 
-  private *walk(to: number, run: boolean): Act {
+  private *walk(to: number, run: boolean, sneak = false): Act {
     const a = this.cur!;
     const dir = to > this.x ? 1 : -1;
     // a gap in the free part of the surface (a title above it): jump it
     const inside = a.slots.filter((s) => s.x > Math.min(to, this.x) && s.x < Math.max(to, this.x));
     if (inside.length * 6 < Math.abs(to - this.x) - 14) return void (yield* this.flight({ a, s: { x: to, rough: 0 } }, { prep: true }));
     this.face = dir;
-    const v = (run ? RUN_V : WALK_V) * this.H;
+    const v = (run ? RUN_V : sneak ? 0.6 : WALK_V) * this.H;
+    const gait = run ? "run" : sneak ? "cautious" : "walk";
     let now = 0;
     this.set(run ? "RUN" : "WALK");
-    this.clip(run ? "run" : "walk");
+    this.clip(gait);
     while (this.cur && (to - this.x) * dir > 1) {
       const dt = yield;
       if (!this.cur) return;
@@ -844,7 +881,7 @@ export class Controller {
         yield* this.flight({ a: this.cur, s: { x, rough: 0 } }, { hop: true });
         this.set(run ? "RUN" : "WALK");
         this.face = dir;
-        this.clip(run ? "run" : "walk");
+        this.clip(gait);
         continue;
       }
       this.x += dir * step;
@@ -945,6 +982,7 @@ export class Controller {
       if (hang) return void (yield* this.pullUp(climb));
       if (o.hop) return;
       this.arrived(a);
+      if (o.clip === "returnArrive") return;
       // flat on his face only when there is time to see it
       yield* this.landing(clamp((impact - 5) / 16, 0, 1), clumsy && this.vel.speed < SLOW * 0.7 && this.once(`${a.station}:splat`));
       return;
@@ -1075,9 +1113,9 @@ export class Controller {
       this.x = x;
     }
     this.vx = 0;
-    this.vel.run = 0;
+    this.vel.rest(); // the playhead moved the page, not the visitor
     this.prio = REACT;
-    if (this.play.fast > 6) yield* this.done("dizzy");
+    if (this.play.fast > 6) yield* this.done("dizzy", undefined, 2.6);
     else yield* this.done("recover");
   }
 
@@ -1088,6 +1126,7 @@ export class Controller {
     return host?.querySelector<HTMLElement>(`[data-logi-target=${kind}]`)?.getBoundingClientRect() ?? null;
   }
   private open(b: Beat) {
+    if (!this.actor.has(b.clip === "point" ? "pointL" : b.clip)) return false;
     if (b.when === "me") return !!this.cur?.frame?.el.querySelector("[data-logi-clip=sketsa]");
     return true;
   }
@@ -1143,7 +1182,8 @@ export class Controller {
       this.fidget -= dt;
       if (this.fidget < 0 && !this.reduced && this.idleFor() < this.idleAfter * 0.6) {
         this.fidget = 11 + Math.random() * 9;
-        yield* this.done(Math.random() < 0.5 ? "glasses" : "lookDown");
+        const n = Math.random();
+        yield* this.done(n < 0.4 ? "glasses" : n < 0.8 ? "lookDown" : n < 0.9 ? "duck" : "peek");
       }
     }
   }
@@ -1249,7 +1289,7 @@ export class Controller {
     this.vel.update(window.scrollY, vh, real);
     this.quiet = this.vel.speed < SLOW * 1.6 ? this.quiet + dt : 0;
     this.rush *= Math.exp(-dt / 25);
-    if (this.vel.jumped && this.shown && !this.travel) {
+    if (this.vel.jumped && this.shown && !this.travel && !(this.play.on && this.prio === FORCED)) {
       // a hash link or a restored position: he was never on the way
       this.hush();
       this.vanish();

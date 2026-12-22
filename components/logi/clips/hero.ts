@@ -345,7 +345,8 @@ const air = (vy: number, hold: number, vx = 0) => ({ clip: "air", vy, vx, hold }
 const JUMP = (vx: number) => [air(-4, 0.2, vx), air(0, 0.14, vx), air(4, 0.24, vx)];
 const land = (power: number, hold?: number) => ({ clip: "land", hold, opts: { power } });
 const IDLE = { clip: "idle", hold: 0.8 };
-registerChains({
+if (process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_LAB === "1") // inline, so the build can drop it
+  registerChains({
   a01: { title: "hero drop", steps: [air(3, 0.25), air(6, 0.35), land(1, 0.4), { clip: "recover" }, IDLE] },
   a02: { title: "adjust glasses", steps: [{ clip: "glasses" }, IDLE] },
   a03: { title: "friendly wave", steps: [{ clip: "wave" }, IDLE] },

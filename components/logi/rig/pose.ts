@@ -117,7 +117,12 @@ export type Key = [frame: number, pose: PosePatch, ease?: Ease];
 const PASS: string[] = [...FLAG, "props"];
 
 /** compiles keys into a function that writes the pose at frame f. With `loop` the last key runs into the first */
-export function keys(list: Key[], loop = 0): (o: Pose, f: number) => void {
+export function keys(list: Key[] | (() => Key[]), loop = 0): (o: Pose, f: number) => void {
+  // compiled the first time the clip plays, so loading the acting costs next to nothing
+  let run: ((o: Pose, f: number) => void) | undefined;
+  return (o, f) => (run ??= compile(typeof list === "function" ? list() : list, loop))(o, f);
+}
+function compile(list: Key[], loop: number): (o: Pose, f: number) => void {
   const tracks = new Map<string, { f: number; v: unknown; e: Ease }[]>();
   for (const [f, p, e] of list)
     for (const k in p) {
@@ -201,6 +206,9 @@ export function swap(o: Pose): Pose {
 /** a walk-like cycle: keys cover the first half (0..half), the second half is the same with the limbs swapped.
  *  `mirror` also flips it left to right, for cycles seen from the front or the back */
 export function cycle(list: Key[], half: number, mirror = false): (o: Pose, f: number) => void {
+  return keys(() => halves(list, half, mirror), half * 2);
+}
+function halves(list: Key[], half: number, mirror: boolean) {
   const PAIRS = ["arm", "leg", "foot", "toe", "ik"];
   // write the second half as real keys so every track wraps smoothly
   const all: Key[] = [...list];
@@ -218,7 +226,7 @@ export function cycle(list: Key[], half: number, mirror = false): (o: Pose, f: n
     }
     all.push([f + half, q as PosePatch, e]);
   }
-  return keys(all, half * 2);
+  return all;
 }
 
 // ---------------------------------------------------------------- additive layers

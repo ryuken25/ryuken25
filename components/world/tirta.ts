@@ -256,7 +256,19 @@ export function addTirta(kit: Kit, spot: Spot, reduced: boolean): Tirta {
       play("Idle", 0);
     };
 
+    // Her first drawing costs shader variants, skin and shadow. One piece a frame, while she is still too small to see.
+    const parts: SkinnedMesh[] = [];
+    model.traverse((o) => (o as SkinnedMesh).isSkinnedMesh && parts.push(o as SkinnedMesh));
+    const casters = parts.filter((m) => m.castShadow);
+    parts.forEach((m) => (m.visible = m.castShadow = m.frustumCulled = false)); // drawn even when the camera looks past her
+    if (pop < 1) model.scale.setScalar(TIRTA_SCALE * 0.001);
+    const warm = [...parts.map((m) => () => (m.visible = true)), ...casters.map((m) => () => (m.castShadow = true)), () => parts.forEach((m) => (m.frustumCulled = true))];
+
     return (dt: number) => {
+      if (warm.length) {
+        if (warm.length > 1) kit.wake(400);
+        return void warm.shift()!();
+      }
       // hovered things float up a little; she keeps her feet on the grass
       me.position.y = spot.baseY - spot.group.position.y;
       blob.position.y = me.position.y + 0.008;

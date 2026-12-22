@@ -24,6 +24,9 @@ export class Velocity {
   rebase(y: number) {
     this.y = y;
   }
+  rest() {
+    this.v = this.run = this.peak = 0;
+  }
   update(y: number, vh: number, dt: number) {
     const d = y - this.y;
     this.y = y;
@@ -48,7 +51,7 @@ export class Velocity {
     this.still = 0;
     const s = d > 0 ? 1 : -1;
     if (s !== this.dir && Math.abs(this.v) > 0.05 && this.v > 0 === s > 0) {
-      this.flipped = this.peak > 0.9;
+      this.flipped = this.peak > 0.6;
       this.peak = 0;
       this.dir = s;
       this.run = 0;

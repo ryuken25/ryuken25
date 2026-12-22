@@ -1546,6 +1546,7 @@ h2[data-r="line"] {
   .shots,
   .bleed-left .shots {
     order: 2;
+    align-self: stretch; /* the width must not wait for a lazy picture */
   }
   .bleed-left .band-name {
     text-align: left;

@@ -403,18 +403,28 @@ export default function Site() {
     };
     const wait = () => {
       if (!html.classList.contains("ready") || document.readyState !== "complete") return void (timer = window.setTimeout(wait, 250));
+      // the first sign of life brings him in; someone who only looks gets him a little later
+      for (const ev of INPUT) window.addEventListener(ev, soon, { passive: true });
+      timer = window.setTimeout(soon, 2600);
+    };
+    const INPUT = ["pointermove", "wheel", "touchstart", "keydown", "scroll"] as const;
+    const rest = () => INPUT.forEach((ev) => window.removeEventListener(ev, soon));
+    const soon = () => {
+      clearTimeout(timer);
+      rest();
       timer = window.setTimeout(() => {
         // hidden still loads (Tirta's bubbles live there too); only a data saver waits to be asked
         if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData && !prefs.get().show) return;
         if ("requestIdleCallback" in window) idle = window.requestIdleCallback(load, { timeout: 3000 });
         else load();
-      }, 750);
+      }, 300);
     };
     const off = prefs.on((p) => p.show && html.classList.contains("ready") && load());
     wait();
     return () => {
       dead = true;
       off();
+      rest();
       clearTimeout(timer);
       if ("cancelIdleCallback" in window) window.cancelIdleCallback(idle);
     };

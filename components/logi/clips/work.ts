@@ -542,7 +542,8 @@ returnArrive.pose = (o, n) => {
 
 register({ study, kanji, eureka, hungry, eat, scan, ordered, clapper, cameraOp, thatsMe, rest, present, returnGrab, returnArrive });
 
-registerChains({
+if (process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_LAB === "1") // inline, so the build can drop it
+  registerChains({
   a17: { title: "study mode", steps: [{ clip: "walk", hold: 0.8, vx: 0.6 }, { clip: "study" }, { clip: "idle", hold: 1 }] },
   a18: { title: "kanji confusion", steps: [{ clip: "study" }, { clip: "kanji" }, { clip: "idle", hold: 1 }] },
   a19: { title: "realization", steps: [{ clip: "kanji" }, { clip: "eureka" }, { clip: "idle", hold: 1 }] },

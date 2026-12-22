@@ -46,6 +46,8 @@ export interface LogiActor {
   /** calm mode: clips collapse to their key pose */
   setReduced(on: boolean): void;
   dispose(): void;
+  /** some acting arrives a moment after him */
+  has(clip: string): boolean;
   /** every clip id, for the lab */
   readonly clips: string[];
 }

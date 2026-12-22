@@ -190,11 +190,12 @@ export function createActor(clips: Clips, opt: ActorOptions = {}): LabActor {
       if (!clip || done) return false;
       return clip.cut !== undefined ? f < clip.cut : !loops();
     },
+    has: (name) => !!clips[name],
     get clips() {
       return Object.keys(clips);
     },
     play(name, o = {}) {
-      start(name, o, true);
+      if (!start(name, o, true)) o.onDone?.(); // nobody waits for a scene that is not there
     },
     setMotion(v) {
       if (Math.abs(v.vx - m.vx) + Math.abs(v.vy - m.vy) > 0.05) awake = clock;
@@ -289,7 +290,11 @@ export function createActor(clips: Clips, opt: ActorOptions = {}): LabActor {
       clip = null;
       cueFn = () => {};
     },
-    seek(name, frame, o = {}) {
+    seek: undefined as never,
+    show: undefined as never,
+  };
+  if (process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_LAB === "1") {
+    api.seek = (name, frame, o = {}) => {
       if (name !== id || o !== opts || frame < f) {
         start(name, o, false);
         px = NaN;
@@ -310,13 +315,13 @@ export function createActor(clips: Clips, opt: ActorOptions = {}): LabActor {
       tick = Math.floor(frame / step());
       done = false;
       paint(cur);
-    },
-    show(p, fc = 1, b = 1) {
+    };
+    api.show = (p, fc = 1, b = 1) => {
       facing = fc;
       boil = b;
       paint(p);
-    },
-  };
+    };
+  }
   size(100);
   return api;
 }

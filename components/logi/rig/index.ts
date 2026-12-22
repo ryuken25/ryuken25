@@ -29,6 +29,6 @@ export function onRegister(f: () => void): () => void {
   subs.add(f);
   return () => subs.delete(f);
 }
-export { HANG, pullUpRise } from "./clips-move";
+export { HANG, pullUpRise, runHalf } from "./clips-move";
 export * from "./pose";
 export * from "./types";

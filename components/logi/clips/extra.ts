@@ -374,7 +374,8 @@ const tapped = keyed(
 register({ flashlight: flashKeys, flashlightHold, coverEyes, shades, waveTirta, benReact, embarrassed, celebrate, please, peek, duck, tapped, shrug });
 
 const idle = (hold = 0.8) => ({ clip: "idle", hold });
-registerChains({
+if (process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_LAB === "1") // inline, so the build can drop it
+  registerChains({
   x01: { title: "sleep", steps: [idle(), { clip: "sit", hold: 2.5 }, { clip: "sleep", hold: 6 }] },
   x02: { title: "wake", steps: [{ clip: "sleep", hold: 4 }, { clip: "wake" }, idle()] },
   x03: { title: "run backward", steps: [idle(0.5), { clip: "runBack", hold: 2.5, vx: -1.2 }, idle()] },
