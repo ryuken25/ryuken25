@@ -1714,6 +1714,12 @@ h2[data-r="line"] {
   .rail {
     margin-right: 5px;
   }
+  .rail a:nth-last-of-type(2) {
+    translate: -57% 0;
+  }
+  .rail a:nth-last-of-type(2) i {
+    left: 57%;
+  }
   .rail a {
     font-size: 12px;
     font-stretch: 75%;
@@ -1762,9 +1768,9 @@ h2[data-r="line"] {
     gap: 5px;
   }
   .rail a {
-    font-size: 12px;
+    font-size: 11px;
     font-stretch: 75%;
-    padding-inline: 2px;
+    padding-inline: 1px;
   }
   .name {
     font-size: 20.4vw;

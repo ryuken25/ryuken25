@@ -107,12 +107,12 @@ export class Controller {
   private idleAfter = 40;
   private dead = false;
   /** time spent per frame, only with ?logi in the address */
-  stats: { ms: number[]; frames: number; log: string[] } | null = null;
+  stats: { ms: number[]; frames: number; log: string[]; cast: typeof cast } | null = null;
 
   constructor(private layer: HTMLElement, private page: HTMLElement, private deps: Deps) {
     const q = new URLSearchParams(location.search);
     if (q.has("logi")) {
-      this.stats = { ms: [], frames: 0, log: [] };
+      this.stats = { ms: [], frames: 0, log: [], cast };
       (window as unknown as { __logi: Controller }).__logi = this;
       if (q.get("logi")) this.idleAfter = Number(q.get("logi")) || 40;
     }
@@ -537,7 +537,9 @@ export class Controller {
   private focus() {
     const { vh } = this.room;
     const k = this.vel.still > 0.5 ? 0.5 : this.vel.dir > 0 ? 0.6 : 0.4;
-    return this.anchors.stationAt(window.scrollY + vh * k);
+    // at speed he aims for the stop that will be there when he is
+    const lead = this.vel.speed > SLOW ? clamp(this.vel.v * 0.55, -0.7, 0.7) : 0;
+    return this.anchors.stationAt(window.scrollY + vh * (k + lead));
   }
   private choose(): Goal | null {
     if (this.overlay.cleared) {
@@ -646,6 +648,8 @@ export class Controller {
   private wasHome = false;
   private quiet = 0; // seconds of calm scrolling
   private inDoc = false;
+  private onto = ""; // surface and scroll position of the last frame on the ground
+  private lastY = 0;
   private moved = "";
   private dt = 0;
 
@@ -1258,7 +1262,19 @@ export class Controller {
     }
     if (this.shown && !this.act && !this.travel && this.grounded && this.cur) this.start(this.station());
     if (this.grounded && this.cur) {
+      const y0 = this.y;
+      const on = this.cur;
+      const sy = window.scrollY;
       this.follow(dt);
+      // the floor itself moved (a panel got shorter with the next year): he drops or hops after it
+      const own = this.y - y0 - (on.frame && this.onto === on.id ? this.anchors.frameTop(on.frame, sy) - this.anchors.frameTop(on.frame, this.lastY) : this.y - y0);
+      if (Math.abs(own) > this.H * 0.45 && this.prio < MOVE && !this.lift && !this.reduced && this.vel.speed < NORMAL) {
+        const a = on;
+        this.y = y0;
+        this.start(this.flight({ a, s: { x: this.x, rough: 0 } }, { drop: own > 0 }), MOVE);
+      }
+      this.onto = on.id;
+      this.lastY = sy;
       if (this.prio < MOVE && (this.y < -this.H * 0.05 || this.y > this.room.floor + this.H * 1.05)) {
         this.hush();
         this.vanish();
