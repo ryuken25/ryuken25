@@ -258,21 +258,6 @@ export const projects: Project[] = [
     repo: "https://github.com/ryuken25/kenshi-downloader",
   },
   {
-    slug: "zano",
-    short: "Photo to clean text",
-    shot: "/work/zano.webp",
-    name: "Zano OCR",
-    status: "live",
-    line: "Upload a photo of a document, get clean structured text back.",
-    notes: [
-      "Plain OCR output is messy, so the text goes through an LLM pass that puts it into a structure people can actually use.",
-    ],
-    role: "Frontend, API integration and deploy.",
-    stack: ["Next.js", "OCR", "LLM API"],
-    live: "https://zano-ocr.vercel.app",
-    repo: "https://github.com/ryuken25/zano-ocr",
-  },
-  {
     slug: "bots",
     short: "50+ for clients",
     name: "Automation bots",
