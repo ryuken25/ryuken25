@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Card } from "@/data/world";
 import { cast } from "@/lib/cast";
 import { ArrowIcon } from "./BrandIcons";
+import ClipPlayer from "./ClipPlayer";
+import CloseMark from "./CloseMark";
 
 // Details for a clicked object or list row. Not modal: the scene stays usable.
 export default function Sheet({ card, onClose, onJump }: { card: Card | null; onClose(): void; onJump(jump: { href: string; clip?: string }): void }) {
@@ -37,10 +39,6 @@ export default function Sheet({ card, onClose, onJump }: { card: Card | null; on
     loud.current = on;
     cast.emit("video:playing", on);
   };
-  const video = (e: React.SyntheticEvent<HTMLVideoElement>) => {
-    const v = e.currentTarget;
-    heard(!v.paused && !v.ended && !v.muted && v.volume > 0);
-  };
   const open = !!card;
   useEffect(() => {
     if (!open) return;
@@ -53,10 +51,10 @@ export default function Sheet({ card, onClose, onJump }: { card: Card | null; on
       {c && (
         <>
           <button type="button" className="x" onClick={onClose} aria-label="Close">
-            <span aria-hidden="true">×</span>
+            <CloseMark />
           </button>
           {c.video && (
-            <video key={c.video} onPlay={video} onPause={video} onEnded={video} onVolumeChange={video} src={c.video} poster={c.img} muted playsInline loop controls autoPlay={!matchMedia("(prefers-reduced-motion: reduce)").matches} aria-label={`Five seconds from ${c.name}`} />
+            <ClipPlayer key={c.video} src={c.video} poster={c.img} label={`Five seconds from ${c.name}`} onHeard={heard} />
           )}
           {c.img && !c.video && (
             // eslint-disable-next-line @next/next/no-img-element

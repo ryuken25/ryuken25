@@ -3,6 +3,7 @@
 // The graph editor for the site's own motion. Drag a handle and everything on
 // the page starts moving on that curve.
 
+import CloseMark from "./CloseMark";
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_CURVE, PRESETS, Y_MAX, Y_MIN, getCurve, onCurve, setCurve, type Curve } from "@/lib/curve";
 
@@ -100,7 +101,7 @@ export default function CurveEditor({ onCommit, onClose }: { onCommit(): void; o
       <div className="ce-head">
         <h2>Motion curve</h2>
         <button type="button" className="x" onClick={onClose} aria-label="Close">
-          <span aria-hidden="true">×</span>
+          <CloseMark />
         </button>
       </div>
       <p>Pull a handle and let go. The text, the camera and the jumps between sections all move on this curve.</p>

@@ -47,13 +47,14 @@ export default function ThemeToggle({ id }: { id: string }) {
 
   return (
     <button type="button" className="theme-toggle" onClick={flip} aria-label={dark ? "Switch to day" : "Switch to night"}>
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      {/* the island under its own sky: the disc comes up by day, night bites a crescent out of it */}
+      <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
         <mask id={`moon-${id}`}>
-          <rect width="24" height="24" fill="#fff" />
-          <circle className="moon-bite" cx="17" cy="8" r="7.5" fill="#000" />
+          <rect width="28" height="28" fill="#fff" />
+          <circle className="moon-bite" cx="21.6" cy="4.8" r="4.4" fill="#000" />
         </mask>
-        <circle className="orb" cx="12" cy="12" r="8.5" fill="currentColor" mask={`url(#moon-${id})`} />
-        <path className="rays" d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M19.8 4.2l-2.1 2.1M6.3 17.7l-2.1 2.1" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+        <circle cx="19" cy="7.2" r="4.8" fill="currentColor" mask={`url(#moon-${id})`} />
+        <path d="M8.2 6.2a4 4 0 0 1 3.4 6a3.6 3.6 0 0 1-2.4 1.4V16.2C15 16 23 16.4 27 17.8C24 21 19.5 21.2 17.4 23.2C16.2 24.6 15 26.4 14 26.4C13 26.4 12.2 24.8 10.6 23.2C8.6 21.2 4 21 1 17.8C2.8 17 4.8 16.5 7.2 16.3V13.6A3.6 3.6 0 0 1 4.8 12.2a4 4 0 0 1 3.4-6Z" fill="currentColor" />
       </svg>
     </button>
   );

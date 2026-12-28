@@ -240,9 +240,13 @@ article:focus {
   margin-left: 0.35em;
   transition: transform var(--quick);
 }
+/* a clip on a timeline: a keyframe on each edge, and a playhead that runs across */
 .solid {
+  position: relative;
+  isolation: isolate;
   display: inline-block;
-  padding: 0.62em 1.05em;
+  margin-inline: 7px;
+  padding: 0.62em 1.15em;
   background: var(--on-sky);
   color: var(--chalk);
   font-weight: 600;
@@ -252,9 +256,26 @@ article:focus {
 [data-theme="dark"] .solid {
   color: var(--ink);
 }
-@media (hover: hover) {
-  .solid:hover {
-    transform: translateY(-2px);
+.solid::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 7px) -7px;
+  background: var(--on-sky);
+  clip-path: polygon(0 50%, 7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%);
+  z-index: -1;
+}
+.solid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-left: 3px solid var(--yellow);
+  opacity: 0;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .solid:hover::after {
+    opacity: 1;
+    transform: translateX(calc(100% - 3px));
+    transition: transform 520ms var(--curve);
   }
 }
 .solid:active,
@@ -385,21 +406,12 @@ article:focus {
   margin-right: -11px;
   transition: transform var(--quick);
 }
-.orb {
-  transform-origin: 12px 12px;
-  scale: 0.58;
+.moon-bite {
+  transform: translate(12px, -8px);
+  transition: transform 420ms var(--curve);
 }
-.orb,
-.rays {
-  transition: scale 420ms var(--curve), opacity var(--quick);
-  transform-origin: 12px 12px;
-}
-[data-theme="dark"] .orb {
-  scale: 1;
-}
-[data-theme="dark"] .rays {
-  opacity: 0;
-  scale: 0.5;
+[data-theme="dark"] .moon-bite {
+  transform: none;
 }
 
 /* A scene is a stretch of scroll with a screen-high panel stuck to it. */
@@ -760,9 +772,17 @@ dt {
 /* ---------- edits and years ---------- */
 .edit h3 {
   font-size: 1.7rem;
-  padding-left: 14px;
-  border-left: 8px solid var(--lc);
   margin-bottom: 0.5em;
+}
+/* the layer's colour label, as in the timeline below */
+.edit h3::before {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.36em;
+  vertical-align: 0.08em;
+  background: var(--lc);
 }
 .edit h3 small {
   display: block;
@@ -860,12 +880,15 @@ dt {
   padding: 0 14px;
 }
 .tl-ctrl button {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
+  margin-left: -10px;
   display: grid;
   place-items: center;
-  background: #45433c;
   color: #fff;
+}
+.tl-ctrl button:hover {
+  color: var(--yellow);
 }
 .tl-tc {
   font-family: var(--font-mono), monospace;
@@ -1351,8 +1374,81 @@ dt {
   display: block;
   width: min(100%, 38svh);
   aspect-ratio: 9 / 16;
-  margin-bottom: 22px;
   background: #111;
+  cursor: pointer;
+}
+.clip {
+  width: min(100%, max(38svh, 300px));
+  margin-bottom: 22px;
+  background: #22211d;
+  color: #d8d6cc;
+}
+.clip video {
+  margin-inline: auto;
+}
+.clip-bar {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  font-size: 15px;
+}
+.clip-bar :focus-visible {
+  outline-color: var(--yellow);
+  outline-offset: -3px;
+}
+.clip-play {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.clip-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(#57554c, #57554c) 50% / 100% 2px no-repeat;
+  cursor: ew-resize;
+}
+.clip-bar input::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  rotate: 45deg;
+  background: var(--yellow);
+}
+.clip-bar input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 0;
+  rotate: 45deg;
+  background: var(--yellow);
+}
+.clip-tc {
+  width: 3.6em;
+  text-align: right;
+  font-size: 14px;
+  font-family: var(--font-mono), monospace;
+  color: var(--yellow);
+}
+.clip-sound {
+  height: 44px;
+  padding: 0 14px;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.clip-sound[aria-pressed="true"] {
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.clip-play:hover,
+.clip-sound:hover {
+  color: var(--yellow);
 }
 .sheet h2 {
   font-size: 2.7rem;
@@ -1528,6 +1624,11 @@ h2[data-r="line"] {
 .motion [data-r].still,
 .motion [data-r].still > * {
   transition: none;
+}
+
+/* the dock carries the day and night switch; phones have no room there, so the header does */
+.top .theme-toggle {
+  display: none;
 }
 
 /* ---------- small screens ---------- */
@@ -1753,6 +1854,9 @@ h2[data-r="line"] {
   .motion-btn span,
   .dock .theme-toggle {
     display: none;
+  }
+  .top .theme-toggle {
+    display: grid;
   }
   .rail a {
     font-size: 13px;
