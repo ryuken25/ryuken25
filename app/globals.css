@@ -1372,7 +1372,7 @@ dt {
 }
 .sheet video {
   display: block;
-  width: min(100%, 38svh);
+  width: min(100%, 38svh, (100svh - var(--dock) - 124px) * 0.5625); /* the controls stay in view on a sideways phone */
   aspect-ratio: 9 / 16;
   background: #111;
   cursor: pointer;
