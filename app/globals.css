@@ -527,9 +527,14 @@ dt {
   bottom: calc(var(--dock) + 34px);
   width: min(23em, 100% - 2 * var(--gutter));
 }
-.lead > p:first-child {
+.lead > p:nth-child(2) {
   font-size: 1.22em;
   line-height: 1.38;
+}
+.lead-role {
+  margin-bottom: 0.55em;
+  font-weight: 700;
+  font-size: 0.95em;
 }
 .lead-links {
   display: flex;

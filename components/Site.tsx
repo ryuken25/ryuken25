@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { contact, edits, intro, introLink, now, projects, site } from "@/data/content";
+import { contact, edits, intro, introLink, role, now, projects, site } from "@/data/content";
 import { cardFor, labelFor, tiktoks, worldSpots, yearCards } from "@/data/world";
 import { curveEase, loadCurve } from "@/lib/curve";
 import { SOFTWARE_GL } from "@/lib/gl";
@@ -557,6 +557,7 @@ export default function Site() {
   );
   const lead = (
     <div className="lead" data-logi-ground="lead" data-logi-side="0.4">
+      <p className="lead-role">{role}</p>
       <p>
         {intro}
         <button type="button" className="textbtn" onClick={() => setMotion(true)}>

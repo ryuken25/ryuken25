@@ -27,6 +27,7 @@ export const site = {
     "I build web apps and the automation behind them from Tabanan, Bali. Menaut, Kodemeja, Kenshi Kaigo and 50+ client bots since 2023.",
 } as const;
 
+export const role = "Full-stack and automation developer in Bali. Open to remote work.";
 export const intro =
   "I build web apps and the automation that runs behind them. I also edit video, which is why this site has a timeline and why you can ";
 export const introLink = "change how it moves";
