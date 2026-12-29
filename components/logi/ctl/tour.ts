@@ -39,6 +39,13 @@ export const tour: Record<string, Station> = {
     tap: ["hello", "show", "slow"],
   },
   now: { beats: [{ clip: "benReact", pause: 0.4 }], tap: ["show"] },
+  nihongoin: {
+    beats: [
+      { clip: "point", line: "nihon1", face: "content" },
+      { clip: "shrug", line: "nihon2" },
+    ],
+    tap: ["nihon2", "nihon1"],
+  },
   menaut: {
     beats: [
       { clip: "envelope", line: "menaut1" },

@@ -6,6 +6,9 @@ const en = {
   slow: "Try not to scroll too fast.",
   intro: "That's Wyna. I work here too. Apparently.",
 
+  nihon1: "Japanese practice, explained in Indonesian.",
+  nihon2: "N5 to N1. I got off at the first station.",
+
   menaut1: "Wedding invitations, but everyone gets their own link.",
   menaut2: "And yes, it knows Balinese auspicious dates.",
 

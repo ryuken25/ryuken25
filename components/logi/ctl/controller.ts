@@ -284,7 +284,7 @@ export class Controller {
   }
 
   private nav(id: string) {
-    const to = id === "work" ? "menaut" : id.replace(/^work-/, "");
+    const to = id === "work" ? "nihongoin" : id.replace(/^work-/, "");
     const f = this.anchors.frames.find((f) => f.station === to);
     if (!f || !this.shown) return;
     const far = Math.abs(f.top - window.scrollY) > this.room.vh * 0.4 || this.travel;

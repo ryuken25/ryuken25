@@ -77,6 +77,29 @@ export interface Shot {
 
 export const projects: Project[] = [
   {
+    slug: "nihongoin",
+    name: "Nihongoin",
+    status: "live",
+    line: "Japanese exam practice for JLPT and JFT-Basic, explained in Indonesian.",
+    notes: [
+      "More than 1,200 practice questions from N5 to N1, each with furigana, a translation and a short explanation. Listening questions have recorded voices. The home screen is a small town on a train line, and every building is one kind of practice.",
+      "The mock exams keep their answer keys on the server. The timer, the answers and how many times the audio has played are all counted there, so reloading the page does not give anyone a second try.",
+    ],
+    role: "Product, design, build and the question checks.",
+    stack: ["Next.js", "TypeScript", "Postgres", "Vercel"],
+    live: "https://nihongoin.vercel.app",
+    repo: "https://github.com/ryuken25/nihongoin",
+    band: {
+      color: "#a0d8f1",
+      night: "#1d4a66",
+      layout: "bleed-left",
+      shots: [
+        { src: "/work/nihongoin-d.webp", alt: "Nihongoin home with a train passing Mount Fuji and a street of shops, one for each lesson", w: 1600, h: 1000 },
+        { src: "/work/nihongoin-m.webp", alt: "A Nihongoin vocabulary question on a phone with four answers", w: 640, h: 1313 },
+      ],
+    },
+  },
+  {
     slug: "menaut",
     name: "Menaut",
     status: "current",
@@ -104,18 +127,19 @@ export const projects: Project[] = [
     line: "Order from your table with a QR code. The kitchen only sees what has been paid for.",
     notes: [
       "A guest scans the table, picks from the menu and gets a four-letter code. The cashier finds the code and takes the money. Only then does the order reach the kitchen, so prank orders never get cooked. It is being tested at Warkop Mangsiko in Bedugul.",
+      "The cashier can also take orders at the counter. Staff clock in with their own PIN, and the owner sees the sales and the hours on one dashboard.",
     ],
     role: "Product, interface, database and deploys.",
     stack: ["JavaScript", "Vercel Functions", "Postgres"],
     live: "https://kodemeja.vercel.app",
     band: {
-      color: "#a9c3f5",
-      night: "#24406f",
-      layout: "flow",
+      color: "#1b43c8",
+      night: "#122a7a",
+      dark: true,
+      layout: "bleed-right",
       shots: [
-        { src: "/work/kodemeja-1.webp", alt: "Kodemeja menu on a guest's phone", w: 640, h: 1313, caption: "The guest orders" },
-        { src: "/work/kodemeja-2.webp", alt: "Order code Y97P on the guest's phone with the total to pay", w: 640, h: 1313, caption: "gets a code" },
-        { src: "/work/kodemeja-3.webp", alt: "Cashier screen showing order Y97P waiting for payment", w: 1280, h: 800, caption: "and pays at the till" },
+        { src: "/work/kodemeja-d.webp", alt: "Kodemeja home page with the stamp logo and one order shown three times, for the guest, the cashier and the kitchen", w: 1600, h: 1000 },
+        { src: "/work/kodemeja-m.webp", alt: "A cafe menu in Kodemeja on a guest's phone with two drinks in the order", w: 640, h: 1313 },
       ],
     },
   },
@@ -125,21 +149,21 @@ export const projects: Project[] = [
     status: "live",
     line: "Exam prep for Japan's caregiver certification, for people who think in Indonesian.",
     notes: [
-      "13 sections, 152 levels and six years of mock exams. Every question can be read in kanji, in kanji with furigana, or in Indonesian.",
+      "The 13 chapters are rooms in a care home, and a lamp goes on in each one you finish. Inside are 152 levels and the real exam questions from 2021 to 2026. Every question can be read in kanji, in kanji with furigana, or in Indonesian, and it can be read out loud.",
       "Browsers let furigana collide, and Safari put the readings somewhere different from Chrome. So I wrote the ruby layout myself with flexbox, and now they sit in the same place everywhere.",
     ],
     role: "Everything, including the browser testing.",
-    stack: ["React", "Vite", "Supabase", "Vercel Functions"],
+    stack: ["React", "Vite", "Neon Postgres", "Vercel Functions"],
     live: "https://kaigo.wyna.dev",
     repo: "https://github.com/ryuken25/kenshi-kaigo-e-learning",
     band: {
-      color: "#1f3fb4",
-      night: "#172c80",
+      color: "#b81f54",
+      night: "#6d1233",
       dark: true,
       layout: "bleed-left",
       shots: [
-        { src: "/work/kaigo-d.webp", alt: "Kenshi Kaigo dashboard with a list of exam chapters", w: 1600, h: 1000 },
-        { src: "/work/kaigo-m.webp", alt: "A Kenshi Kaigo chapter with its level path on a phone", w: 640, h: 1313 },
+        { src: "/work/kaigo-d.webp", alt: "Kenshi Kaigo front page with a care home whose 13 rooms are the 13 chapters", w: 1600, h: 1000 },
+        { src: "/work/kaigo-m.webp", alt: "Kenshi Kaigo on a phone, the sign-in button above the care home", w: 640, h: 1313 },
       ],
     },
   },
