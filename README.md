@@ -20,6 +20,8 @@ The island up there is the front page of [wyna.dev](https://wyna.dev). You can s
   <a href="https://menaut.link"><img src=".github/profile/menaut.webp" width="49%" alt="Menaut, one invitation with one link for every guest"></a>
   <a href="https://kaigo.wyna.dev"><img src=".github/profile/kaigo.webp" width="49%" alt="Kenshi Kaigo, exam practice for caregivers"></a>
   <a href="https://warkopmangsiko.com"><img src=".github/profile/warkop.webp" width="49%" alt="Warkop Mangsiko, menu and table booking for a cafe in Bedugul"></a>
+  <a href="https://nihongoin.vercel.app"><img src=".github/profile/nihongoin.webp" width="49%" alt="Nihongoin, JLPT and JFT-Basic practice explained in Indonesian"></a>
+  <a href="https://momentnyelip.my.id"><img src=".github/profile/momentnyelip.webp" width="49%" alt="Moment Nyelip, short clips cut from hours of video"></a>
 </p>
 
 **[Kodemeja](https://kodemeja.id)** lets cafe guests order from their table. They scan a QR code, pick their food and get a four-letter code to show the cashier. The kitchen sees nothing until the order is paid, so nobody cooks a prank order. I'm testing it at Warkop Mangsiko now.
@@ -30,9 +32,12 @@ The island up there is the front page of [wyna.dev](https://wyna.dev). You can s
 
 **[Warkop Mangsiko](https://warkopmangsiko.com)** is a family warung in Bedugul that smokes its own brisket. I made the site, the table booking and the admin panel they run it from.
 
+**[Nihongoin](https://nihongoin.vercel.app)** is Japanese exam practice for Indonesians, with more than 1,200 questions from N5 to N1 plus JFT-Basic. The home screen is a small town on a train line, and every building is one kind of practice. The mock exams keep their answer keys and timer on the server, so reloading doesn't buy you a second try. [Code](https://github.com/ryuken25/nihongoin)
+
+**[Moment Nyelip](https://momentnyelip.my.id)** is my clipping service for gaming, podcast and live videos. I built the order form, the admin panel and the emails that tell buyers when their clip is done.
+
 ## More work
 
-- **[Moment Nyelip](https://momentnyelip.my.id)** is my clipping service for gaming, podcast and live videos. I built the order form, the admin panel and the emails that tell buyers where their clip is.
 - **[Mellogang Visuals](https://mellogang.wyna.dev)** is a portfolio site for a studio in Denpasar, plus a separate app that follows each job from booking to delivery. [Code](https://github.com/ryuken25/mellogangvisuals)
 - **[Wyna Farm](https://pertanian.wyna.dev)** is a planting simulator for highland farmers. It warns you when a crop won't like the altitude or the rain.
 - **[Kenshi Chord](https://kenshi-chord.vercel.app)** turns a song into a chord chart. The models run in your browser, so your audio never gets uploaded. [Code](https://github.com/ryuken25/kenshi-chord)
