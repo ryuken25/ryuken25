@@ -132,7 +132,7 @@ export const projects: Project[] = [
     ],
     role: "Product, interface, database and deploys.",
     stack: ["JavaScript", "Vercel Functions", "Postgres"],
-    live: "https://kodemeja.vercel.app",
+    live: "https://kodemeja.id",
     band: {
       color: "#1b43c8",
       night: "#122a7a",
@@ -186,6 +186,29 @@ export const projects: Project[] = [
       shots: [
         { src: "/work/warkop-d.webp", alt: "Warkop Mangsiko page with smoked chicken and smoked brisket plates", w: 1600, h: 1000 },
         { src: "/work/warkop-m.webp", alt: "Brisket Goreng Asap on the Warkop Mangsiko mobile site", w: 640, h: 1313 },
+      ],
+    },
+  },
+  {
+    slug: "momentnyelip",
+    name: "Moment Nyelip",
+    status: "live",
+    line: "A clipping service for gaming, podcast and live videos that run for hours.",
+    notes: [
+      "It started as my own clipping channel. Now anyone can send me a long video, and I find the funny part and cut it into a short clip.",
+      "The site handles the order. A buyer picks a service, sends the form and WhatsApp opens with the details filled in. Buyers get an email when I start and when the clip is done, and a public schedule shows how busy I am.",
+    ],
+    role: "The editing, the site and the order system.",
+    stack: ["JavaScript", "GSAP", "Vercel Functions", "Neon Postgres"],
+    live: "https://momentnyelip.my.id",
+    band: {
+      color: "#241a12",
+      night: "#1a120c",
+      dark: true,
+      layout: "bleed-left",
+      shots: [
+        { src: "/work/momentnyelip-d.webp", alt: "Moment Nyelip home page in orange with a red play triangle over a sound wave", w: 1600, h: 1000 },
+        { src: "/work/momentnyelip-m.webp", alt: "Moment Nyelip on a phone", w: 640, h: 1313 },
       ],
     },
   },
@@ -306,6 +329,7 @@ export const projects: Project[] = [
     ],
     role: "Research, backend and model integration.",
     stack: ["Python", "FastAPI", "Whisper", "ML"],
+    live: "https://kenshi-chord.vercel.app",
     repo: "https://github.com/ryuken25/kenshi-chord",
   },
   {
@@ -334,7 +358,7 @@ export const projects: Project[] = [
     ],
     role: "Product structure and interface.",
     stack: ["Next.js", "Postgres"],
-    repo: "https://github.com/ryuken25",
+    repo: "https://github.com/ryuken25/kenshi-shipos",
   },
 ];
 

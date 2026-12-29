@@ -83,6 +83,13 @@ export const tour: Record<string, Station> = {
     tap: ["kodemeja1"],
     fx: { scan: "scan", ordered: "ordered" },
   },
+  momentnyelip: {
+    beats: [
+      { clip: "point", line: "nyelip1", face: "content" },
+      { clip: "shrug", line: "nyelip2" },
+    ],
+    tap: ["nyelip2", "nyelip1"],
+  },
   mellogang: {
     beats: [
       { clip: "cameraOp", line: "mello1" },

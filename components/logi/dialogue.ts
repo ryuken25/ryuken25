@@ -23,6 +23,9 @@ const en = {
   kodemeja1: "Scan. Order. Pay.",
   kodemeja2: "Then the kitchen gets your order.",
 
+  nyelip1: "Three hours of video. One funny bit.",
+  nyelip2: "I fell asleep in minute ten.",
+
   mello1: "Web development meets video production.",
   mello2: "Okay, everybody. Action!",
 

@@ -1,7 +1,7 @@
 import { projects, type Project } from "@/data/content";
 import { ArrowIcon } from "./BrandIcons";
 
-const ORDER = ["nihongoin", "menaut", "kaigo", "warkop", "kodemeja", "mellogang"];
+const ORDER = ["nihongoin", "menaut", "kaigo", "warkop", "kodemeja", "momentnyelip", "mellogang"];
 export const bands = ORDER.map((slug) => projects.find((p) => p.slug === slug)!);
 
 export function hostOf(url: string) {
