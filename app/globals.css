@@ -310,7 +310,7 @@ article:focus {
   width: 100%;
   height: 100%;
 }
-/* the island as a picture, only where the browser has no GPU to draw it */
+/* the island as a picture, where the browser has no GPU or no WebGL to draw it */
 .still-scene {
   position: absolute;
   inset: 0;
@@ -318,7 +318,8 @@ article:focus {
   opacity: 0;
   transition: opacity 500ms;
 }
-.soft .still-scene {
+.soft .still-scene,
+.flat .still-scene {
   opacity: 1;
   background: url("/work/island-d.webp") 50% 100% / auto 100% no-repeat;
 }
@@ -1736,7 +1737,8 @@ h2[data-r="line"] {
   .top {
     padding-block: 10px;
   }
-  .soft .still-scene {
+  .soft .still-scene,
+  .flat .still-scene {
     background-image: url("/work/island-m.webp");
   }
   /* text gets its own ground at the bottom, the scene keeps the top */
@@ -2014,7 +2016,10 @@ h2[data-r="line"] {
 }
 
 /* ---------- no WebGL, or no scripts: a plain page that still holds up ---------- */
-.flat .stage,
+/* the picture of the island stays with the name and scrolls away with it */
+.flat .stage {
+  position: absolute;
+}
 html:not(.js) .stage,
 .flat .dock > .motion-btn,
 html:not(.js) .motion-btn,
