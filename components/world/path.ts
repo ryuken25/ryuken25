@@ -21,7 +21,7 @@ const stop = (id: StopId, world: number, vh: number, fly: boolean, phase: number
 });
 
 export const STOPS: Stop[] = [
-  stop("island", 0, 1.35, true, 0.1, 0.8, [0.3, -0.64], [0, 0.06]),
+  stop("island", 0, 1.35, true, 0.1, 0.8, [0.3, -0.74], [0, 0.06]),
   // "now" does not fly: the work section slides over it, and the camera cuts
   // to the gallery while it is covered.
   stop("now", 0, 1.8, false, 0.22, 0.78, [0.4, -0.02], [0, 0.34]),

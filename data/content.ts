@@ -205,7 +205,7 @@ export const projects: Project[] = [
       color: "#ee9f8c",
       night: "#783223",
       layout: "wide",
-      shots: [{ src: "/work/mellogang-d.webp", alt: "Mellogang Visuals portfolio grid of weddings, events and landscapes", w: 1600, h: 867 }],
+      shots: [{ src: "/work/mellogang-d.webp", alt: "Mellogang Visuals home page with the studio logo and a temple film still", w: 1600, h: 940 }],
     },
   },
   {
