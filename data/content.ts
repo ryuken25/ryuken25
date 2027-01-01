@@ -276,21 +276,6 @@ export const projects: Project[] = [
     repo: "https://github.com/ryuken25/kenshi2k-notes",
   },
   {
-    slug: "ganga",
-    short: "Seasonal look",
-    shot: "/work/ganga.webp",
-    name: "Ganga Schedule Universal",
-    status: "live",
-    line: "A class schedule that changes its look with the season.",
-    notes: [
-      "Same timetable all year, but the interface follows the time of year so it doesn't feel like a frozen school dashboard.",
-    ],
-    role: "Full-stack build and the interface.",
-    stack: ["TypeScript", "Next.js", "Neon"],
-    live: "https://ganga-schedule-universal.vercel.app",
-    repo: "https://github.com/ryuken25/ganga-schedule-universal",
-  },
-  {
     slug: "downloader",
     short: "Queued downloads",
     shot: "/work/downloader.webp",
